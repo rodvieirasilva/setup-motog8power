@@ -11,6 +11,3 @@
 [submodule "submodules/ai-memory"]
 	path = submodules/ai-memory
 	url = https://github.com/akitaonrails/ai-memory
-[submodule "submodules/launchlybright"]
-	path = submodules/launchlybright
-	url = https://github.com/rodvieirasilva/launchlybright
