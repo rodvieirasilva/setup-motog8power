@@ -45,9 +45,12 @@ if [[ "$CONFIG_ONLY" -eq 0 ]]; then
 fi
 
 adb_dev push "$CADDYFILE" /data/local/tmp/Caddyfile >/dev/null
+adb_dev push "$REPO_ROOT/scripts/phone/tailscale-cert-renew.sh" /data/local/tmp/tailscale-cert-renew.sh >/dev/null
 adb_root "mkdir -p $CADDY_DIR
   cp /data/local/tmp/Caddyfile $CADDY_DIR/Caddyfile
-  rm /data/local/tmp/Caddyfile"
+  cp /data/local/tmp/tailscale-cert-renew.sh $CADDY_DIR/tailscale-cert-renew.sh
+  chmod 755 $CADDY_DIR/tailscale-cert-renew.sh
+  rm /data/local/tmp/Caddyfile /data/local/tmp/tailscale-cert-renew.sh"
 
 # process-compose owns Caddy while it is running; the Magisk boot script is
 # only for a phone without process-compose (nothing else would start it).

@@ -223,6 +223,14 @@ http://vault.home.arpa, http://vault.local {
 	reverse_proxy 127.0.0.1:8222
 }
 
+# Vaultwarden over Tailscale MagicDNS with a publicly trusted certificate
+# (tailscale cert, renewed by Dagu - dagu/dags/tailscale-cert.yaml). Use this
+# URL for apps that do not trust Caddy's internal CA, e.g. Bitwarden Android.
+motog8power.bicolor-goanna.ts.net {
+	tls /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.crt /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.key
+	reverse_proxy 127.0.0.1:8222
+}
+
 # Hermes agent dashboard
 hermes.home.arpa {
 	tls internal

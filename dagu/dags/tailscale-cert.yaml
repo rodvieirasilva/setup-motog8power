@@ -1,0 +1,9 @@
+# Renew the Tailscale-issued TLS certificate for the vault's MagicDNS name
+# (https://motog8power.bicolor-goanna.ts.net). tailscale cert only reissues
+# when less than 30 days remain; the script restarts Caddy on change.
+
+schedule: "15 4 * * *"
+max_active_runs: 1
+steps:
+  - name: renew
+    run: /data/adb/caddy/tailscale-cert-renew.sh
