@@ -226,83 +226,83 @@ http://vault.home.arpa, http://vault.local {
 # Vaultwarden over Tailscale MagicDNS with a publicly trusted certificate
 # (tailscale cert, renewed by Dagu - dagu/dags/tailscale-cert.yaml). Use this
 # URL for apps that do not trust Caddy's internal CA, e.g. Bitwarden Android.
-motog8power.bicolor-goanna.ts.net {
+# The port aliases below reuse the same cert: a TLS certificate covers the
+# hostname, not the port.
+(tailscale_cert) {
 	tls /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.crt /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.key
+}
+
+motog8power.bicolor-goanna.ts.net {
+	import tailscale_cert
 	reverse_proxy 127.0.0.1:8222
 }
 
-# --- Tailscale suffix aliases ----------------------------------------------
-# Every phone service also answers as <name>.bicolor-goanna.ts.net so both
-# suffixes work. These use Caddy's internal CA (Tailscale only issues a public
-# cert for the node name above). HTTPS only: plain http stays on home.arpa.
+# --- Tailscale port aliases ------------------------------------------------
+# Every phone service also answers on the MagicDNS name by port, all with the
+# publicly trusted certificate above. 8443 is AdGuard's DoH port, so the
+# aliases start at 9444. HTTPS only; plain http stays on home.arpa.
+#   9444 dns      9445 dagu      9446 process    9447 processes
+#   9448 telegram 9449 waxum     9450 memory     9451 pico
+#   9452 glance   9453 status    9454 hermes
 
-dns.bicolor-goanna.ts.net {
-	tls internal
+https://motog8power.bicolor-goanna.ts.net:9444 {
+	import tailscale_cert
 	reverse_proxy 127.0.0.1:3000
 }
 
-caddy.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:2019
-}
-
-dagu.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:8088
-}
-
-process.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:9001
-}
-
-processes.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:18081
-}
-
-telegram.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:8765
-}
-
-waxum.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:3451
-}
-
-hermes.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:9119 {
-		header_up Host 127.0.0.1:9119
+https://motog8power.bicolor-goanna.ts.net:9445 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:8088 {
+		header_up Host 127.0.0.1:8088
 	}
 }
 
-pico.bicolor-goanna.ts.net {
-	tls internal
+https://motog8power.bicolor-goanna.ts.net:9446 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:9001
+}
+
+https://motog8power.bicolor-goanna.ts.net:9447 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:18081
+}
+
+https://motog8power.bicolor-goanna.ts.net:9448 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:8765
+}
+
+https://motog8power.bicolor-goanna.ts.net:9449 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:3451
+}
+
+https://motog8power.bicolor-goanna.ts.net:9450 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:49374
+}
+
+https://motog8power.bicolor-goanna.ts.net:9451 {
+	import tailscale_cert
 	reverse_proxy 127.0.0.1:18800 {
 		header_up Host 127.0.0.1:18800
 	}
 }
 
-memory.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:49374
+https://motog8power.bicolor-goanna.ts.net:9452 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:8085
 }
 
-vault.bicolor-goanna.ts.net {
-	tls internal
-	reverse_proxy 127.0.0.1:8222
+https://motog8power.bicolor-goanna.ts.net:9453 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:8089
 }
 
-home.bicolor-goanna.ts.net {
-	tls internal
-	@phone path /update* /mail*
-	handle @phone {
-		reverse_proxy 127.0.0.1:8089
-	}
-	handle {
-		reverse_proxy 127.0.0.1:8085
+https://motog8power.bicolor-goanna.ts.net:9454 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:9119 {
+		header_up Host 127.0.0.1:9119
 	}
 }
 
