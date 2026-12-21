@@ -233,6 +233,11 @@ http://vault.home.arpa, http://vault.local {
 }
 
 # The vault is NOT served on 443 - only on its dedicated port (9443 below).
+# Make 443 an explicit dead end instead of Caddy's empty 200.
+https://motog8power.bicolor-goanna.ts.net {
+	import tailscale_cert
+	respond "not found" 404
+}
 
 # --- Tailscale port aliases ------------------------------------------------
 # Every phone service also answers on the MagicDNS name by port, all with the
