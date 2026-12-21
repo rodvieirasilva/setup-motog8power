@@ -231,6 +231,81 @@ motog8power.bicolor-goanna.ts.net {
 	reverse_proxy 127.0.0.1:8222
 }
 
+# --- Tailscale suffix aliases ----------------------------------------------
+# Every phone service also answers as <name>.bicolor-goanna.ts.net so both
+# suffixes work. These use Caddy's internal CA (Tailscale only issues a public
+# cert for the node name above). HTTPS only: plain http stays on home.arpa.
+
+dns.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:3000
+}
+
+caddy.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:2019
+}
+
+dagu.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:8088
+}
+
+process.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:9001
+}
+
+processes.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:18081
+}
+
+telegram.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:8765
+}
+
+waxum.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:3451
+}
+
+hermes.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:9119 {
+		header_up Host 127.0.0.1:9119
+	}
+}
+
+pico.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:18800 {
+		header_up Host 127.0.0.1:18800
+	}
+}
+
+memory.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:49374
+}
+
+vault.bicolor-goanna.ts.net {
+	tls internal
+	reverse_proxy 127.0.0.1:8222
+}
+
+home.bicolor-goanna.ts.net {
+	tls internal
+	@phone path /update* /mail*
+	handle @phone {
+		reverse_proxy 127.0.0.1:8089
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8085
+	}
+}
+
 # Hermes agent dashboard
 hermes.home.arpa {
 	tls internal
