@@ -237,6 +237,11 @@ motog8power.bicolor-goanna.ts.net {
 	reverse_proxy 127.0.0.1:8222
 }
 
+# Plain http on the Tailscale name (if the client uses http://) -> https.
+http://motog8power.bicolor-goanna.ts.net {
+	redir https://{host}{uri} permanent
+}
+
 # --- Tailscale port aliases ------------------------------------------------
 # Every phone service also answers on the MagicDNS name by port, all with the
 # publicly trusted certificate above. 8443 is AdGuard's DoH port, so the
