@@ -213,6 +213,16 @@ http://waxum.home.arpa {
 	reverse_proxy 127.0.0.1:3451
 }
 
+# Vaultwarden password vault
+vault.home.arpa, vault.local {
+	tls internal
+	reverse_proxy 127.0.0.1:8222
+}
+
+http://vault.home.arpa, http://vault.local {
+	reverse_proxy 127.0.0.1:8222
+}
+
 # Hermes agent dashboard
 hermes.home.arpa {
 	tls internal

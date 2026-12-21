@@ -315,3 +315,26 @@ processes:
     availability:
       restart: always
       backoff_seconds: 3
+
+  # Vaultwarden - Bitwarden-compatible password vault for humans, on :8222.
+  # Served by Caddy as vault.home.arpa / vault.local. Config and data live in
+  # /data/adb/vaultwarden (.env has the admin token; data/ is the SQLite DB).
+  vaultwarden:
+    command: >-
+      /system/bin/sh -c 'export HOME=/data/adb/vaultwarden;
+      export SSL_CERT_DIR=/system/etc/security/cacerts;
+      set -a; . /data/adb/vaultwarden/.env; set +a;
+      exec /data/adb/vaultwarden/vaultwarden'
+    working_dir: /data/adb/vaultwarden
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8222
+        path: /alive
+      initial_delay_seconds: 2
+      period_seconds: 5
+      timeout_seconds: 3
+      failure_threshold: 15
+    availability:
+      restart: always
+      backoff_seconds: 3

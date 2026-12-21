@@ -11,3 +11,6 @@
 [submodule "submodules/ai-memory"]
 	path = submodules/ai-memory
 	url = https://github.com/akitaonrails/ai-memory
+[submodule "submodules/vaultwarden"]
+	path = submodules/vaultwarden
+	url = https://github.com/dani-garcia/vaultwarden

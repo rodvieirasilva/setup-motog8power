@@ -167,6 +167,14 @@ run = "./scripts/install/install-battery-guard.sh"
 description = "Install Dagu job scheduler and DAGs on the phone"
 run = "./scripts/install/install-dagu.sh"
 
+[tasks.vaultwarden-build]
+description = "Cross-build Vaultwarden + fetch the web vault for the phone"
+run = "./scripts/build/build-vaultwarden.sh"
+
+[tasks.vaultwarden-install]
+description = "Deploy Vaultwarden to the phone and restart it"
+run = "./scripts/install/install-vaultwarden.sh"
+
 [tasks.process-compose-install]
 description = "Install process-compose process manager on the phone"
 run = "./scripts/install/install-process-compose.sh"
