@@ -12,6 +12,9 @@ dhcp-reservations.local
 # Saved router/device pages (contain MAC addresses)
 *.html
 
+# Local notes / scratch docs (not for the public repo)
+*.local.md
+
 # Logs and generated artifacts
 *.log
 logs/
