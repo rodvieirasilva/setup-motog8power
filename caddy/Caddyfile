@@ -232,15 +232,7 @@ http://vault.home.arpa, http://vault.local {
 	tls /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.crt /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.key
 }
 
-motog8power.bicolor-goanna.ts.net {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:8222
-}
-
-# Plain http on the Tailscale name (if the client uses http://) -> https.
-http://motog8power.bicolor-goanna.ts.net {
-	redir https://{host}{uri} permanent
-}
+# The vault is NOT served on 443 - only on its dedicated port (9443 below).
 
 # --- Tailscale port aliases ------------------------------------------------
 # Every phone service also answers on the MagicDNS name by port, all with the
