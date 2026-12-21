@@ -241,9 +241,14 @@ motog8power.bicolor-goanna.ts.net {
 # Every phone service also answers on the MagicDNS name by port, all with the
 # publicly trusted certificate above. 8443 is AdGuard's DoH port, so the
 # aliases start at 9444. HTTPS only; plain http stays on home.arpa.
-#   9444 dns      9445 dagu      9446 process    9447 processes
-#   9448 telegram 9449 waxum     9450 memory     9451 pico
-#   9452 glance   9453 status    9454 hermes
+#   9443 vault    9444 dns      9445 dagu      9446 process
+#   9447 processes 9448 telegram 9449 waxum    9450 memory
+#   9451 pico     9452 glance   9453 status   9454 hermes
+
+https://motog8power.bicolor-goanna.ts.net:9443 {
+	import tailscale_cert
+	reverse_proxy 127.0.0.1:8222
+}
 
 https://motog8power.bicolor-goanna.ts.net:9444 {
 	import tailscale_cert
