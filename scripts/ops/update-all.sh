@@ -78,12 +78,8 @@ else
 fi
 
 log "checking waxum"
-if [[ -d "$REPO_ROOT/submodules/waxum" ]]; then
-	"$REPO_ROOT/scripts/build/build-waxum.sh" || warn "waxum build failed"
-	"$REPO_ROOT/scripts/install/install-waxum.sh" || warn "waxum deploy failed"
-else
-	log "waxum submodule not initialized - run: git submodule update --init"
-fi
+"$REPO_ROOT/scripts/build/build-waxum.sh" || warn "waxum download failed"
+"$REPO_ROOT/scripts/install/install-waxum.sh" || warn "waxum deploy failed"
 
 # mbsync is built on the phone from submodules/isync + patches/isync-android.patch.
 # Rebuild only when the repo source differs from what was built there last time.

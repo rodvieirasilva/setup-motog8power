@@ -1,57 +1,67 @@
 #!/usr/bin/env bash
-# Build waxum (Rust WhatsApp API gateway) for the phone on this machine.
+# Fetch the official waxum Android build (aarch64-linux-android) for the phone.
 #
-# Cross-compiles for aarch64-linux-android with the Android NDK (bionic).
+# Upstream releases have no Android asset: the "Android" GitHub Actions
+# workflow builds the NDK target on every push to main and uploads it as an
+# artifact. This downloads the artifact of the latest successful run - the
+# binary upstream CI produced - and skips the download when it is current.
 #
-# Source: submodules/waxum (git submodule)
-# Output: .build/waxum-android/aarch64-linux-android/release/waxum
+# Output: .build/waxum-android/waxum (+ VERSION)
 #
-# Requires: rustup + cargo, Android NDK (ANDROID_NDK_HOME or
-# ~/Android/Sdk/ndk/<latest>).
+# Requires: gh, authenticated (artifacts are not public downloads).
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SRC="$REPO_ROOT/submodules/waxum"
-NDK="${ANDROID_NDK_HOME:-$(find "$HOME/Android/Sdk/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -1)}"
-[[ -n "$NDK" && -d "$NDK" ]] || {
-	echo "Android NDK not found (set ANDROID_NDK_HOME)" >&2
-	exit 1
-}
-TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
-API="${ANDROID_API_LEVEL:-30}"
-NDK_CC="$TOOLCHAIN/bin/aarch64-linux-android${API}-clang"
-[[ -x "$NDK_CC" ]] || {
-	echo "missing $NDK_CC" >&2
-	exit 1
-}
-TARGET=aarch64-linux-android
-TARGET_DIR="${WAXUM_TARGET_DIR:-$REPO_ROOT/.build/waxum-android}"
+UPSTREAM=imtaqin/waxum
+ARTIFACT=waxum-aarch64-linux-android
+BUILD_DIR="${WAXUM_BUILD_DIR:-$REPO_ROOT/.build/waxum-android}"
 
 log() { printf '==> %s\n' "$*"; }
 
-if ! grep -qx "$TARGET" <<<"$(rustup target list --installed)"; then
-	log "adding rust target $TARGET"
-	rustup target add "$TARGET"
+command -v gh >/dev/null 2>&1 || {
+	echo "gh is required to download the Android artifact" >&2
+	exit 1
+}
+gh auth token >/dev/null 2>&1 || {
+	echo "gh is not authenticated - run: gh auth login" >&2
+	exit 1
+}
+
+read -r RUN_ID SHA <<<"$(gh run list --repo "$UPSTREAM" --workflow android.yml --branch main \
+	--status success --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')"
+[[ -n "${RUN_ID:-}" ]] || {
+	echo "no successful Android run found on $UPSTREAM main" >&2
+	exit 1
+}
+
+# Prefer the release tag pointing at that commit, else main-<short sha>.
+TAG="$(gh api 'repos/imtaqin/waxum/tags?per_page=100' -q '.[] | "\(.name) \(.commit.sha)"' |
+	awk -v sha="$SHA" '$2 == sha { print $1 }' | head -1)"
+VERSION="${TAG:-main-${SHA:0:7}}"
+
+if [[ -x "$BUILD_DIR/waxum" && "$(cat "$BUILD_DIR/VERSION" 2>/dev/null)" == "$VERSION" ]]; then
+	log "waxum up to date ($VERSION)"
+	exit 0
 fi
 
-log "updating submodule"
-git -C "$REPO_ROOT" submodule update --init --recursive submodules/waxum
+log "downloading $ARTIFACT ($VERSION, run $RUN_ID)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+gh run download "$RUN_ID" --repo "$UPSTREAM" -n "$ARTIFACT" -D "$TMP"
+[[ -f "$TMP/waxum" ]] || {
+	echo "artifact $ARTIFACT has no waxum binary" >&2
+	exit 1
+}
 
-log "building waxum for $TARGET (NDK $NDK, API $API)"
-cd "$SRC"
-CARGO_TARGET_DIR="$TARGET_DIR" \
-	CARGO_BUILD_JOBS="${WAXUM_BUILD_JOBS:-2}" \
-	CC_aarch64_linux_android="$NDK_CC" \
-	CXX_aarch64_linux_android="$TOOLCHAIN/bin/aarch64-linux-android${API}-clang++" \
-	AR_aarch64_linux_android="$TOOLCHAIN/bin/llvm-ar" \
-	CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_CC" \
-	CMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-	ANDROID_NDK_HOME="$NDK" \
-	ANDROID_ABI=arm64-v8a \
-	ANDROID_PLATFORM="android-$API" \
-	cargo build --release --target "$TARGET"
+# Sanity check: ELF magic, then e_machine == 183 (AArch64).
+if [[ "$(od -An -c -N4 "$TMP/waxum" | tr -d ' \n')" != '177ELF' ||
+	"$(od -An -tu2 -j18 -N2 "$TMP/waxum" | tr -d ' ')" != 183 ]]; then
+	echo "$ARTIFACT is not an Android arm64 ELF binary" >&2
+	exit 1
+fi
 
-git -C "$REPO_ROOT/submodules/waxum" describe --tags --always >"$TARGET_DIR/VERSION" 2>/dev/null || echo dev >"$TARGET_DIR/VERSION"
-log "waxum version: $(cat "$TARGET_DIR/VERSION")"
-log "built: $TARGET_DIR/$TARGET/release/waxum"
+mkdir -p "$BUILD_DIR"
+install -m 755 "$TMP/waxum" "$BUILD_DIR/waxum"
+printf '%s\n' "$VERSION" >"$BUILD_DIR/VERSION"
+log "ready: $BUILD_DIR/waxum ($VERSION)"

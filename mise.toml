@@ -108,7 +108,7 @@ description = "Deploy the Glance dashboard to the phone"
 run = "./scripts/install/install-glance.sh"
 
 [tasks.waxum-build]
-description = "Cross-build waxum (static arm64) from the submodule"
+description = "Download the official waxum Android build"
 run = "./scripts/build/build-waxum.sh"
 
 [tasks.waxum-install]

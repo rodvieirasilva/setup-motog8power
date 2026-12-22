@@ -213,7 +213,7 @@ it, `boot-restore` undoes it, `boot-status` shows what is applied.
 | `mise run health`               | Check services, AdGuard DNS, process-compose, guard |
 | `mise run health-fix`           | Same check, restarting whatever is down             |
 | `mise run health-guard-install` | Install the on-phone watchdog (WhatsApp alerts)     |
-| `mise run waxum-build`          | Cross-build waxum (static arm64) from the submodule |
+| `mise run waxum-build`          | Download the official waxum Android build          |
 | `mise run waxum-install`        | Deploy waxum to the phone and start it              |
 | `mise run router-test`          | Check the DNS the router hands out                  |
 | `mise run up` (alias `u`)       | Update everything and run checks                    |
@@ -239,7 +239,6 @@ scripts/
 └── tools/        python helpers used by the bash scripts
 caddy/Caddyfile     web frontend config (dns.home.arpa -> AdGuard UI)
 dns-rewrites.conf   custom DNS records (domain -> answer)
-submodules/waxum   waxum source (git submodule, cross-built for the phone)
 docs/              setup notes (device info, telegram-mcp, waxum)
 .env.example        template for .env (real values live in .env, gitignored)
 mise.toml           tasks and tools

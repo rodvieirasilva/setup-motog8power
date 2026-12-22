@@ -74,8 +74,9 @@ The theme uses the "Blue Romantic" palette from `rodvieirasilva.github.io`.
 
 ## Version files
 
-`build-glance.sh` / `build-waxum.sh` write a `VERSION` file from the
-submodule's `git describe`; the installers copy it next to the binaries
+`build-glance.sh` writes a `VERSION` file from the submodule's `git describe`;
+`build-waxum.sh` writes the release tag (or `main-<sha>`) of the Android
+artifact it downloads. The installers copy it next to the binaries
 (`/data/adb/glance/VERSION`, `/data/adb/waxum/VERSION`), so the dashboard can
 compare against upstream releases without git on the phone.
 

@@ -14,11 +14,19 @@ connect
 
 WAXUM_DIR=/data/adb/waxum
 PORT="${WAXUM_PORT:-3451}"
-BIN="$REPO_ROOT/.build/waxum-android/aarch64-linux-android/release/waxum"
+BIN="$REPO_ROOT/.build/waxum-android/waxum"
 
 [[ -x "$BIN" ]] || die "waxum not built - run: mise run waxum-build"
 : "${WAXUM_JWT_SECRET:?missing WAXUM_JWT_SECRET in ~/.credentials}"
 : "${WAXUM_SUPERADMIN_TOKEN:?missing WAXUM_SUPERADMIN_TOKEN in ~/.credentials}"
+
+# stop the old process first - copying over a running binary fails (ETXTBSY)
+if pc_running; then
+	adb_root "$PC_BIN process stop waxum -p $PC_PORT" >/dev/null 2>&1 || true
+else
+	adb_root "pkill -x waxum" || true
+fi
+sleep 1
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -48,6 +56,9 @@ adb_root "mkdir -p $WAXUM_DIR
   chmod 600 $WAXUM_DIR/.env
   rm -f /data/local/tmp/waxum /data/local/tmp/waxum.env /data/local/tmp/waxum-version"
 log "installed $WAXUM_DIR (binary + .env)"
+local_sum="$(sha256sum "$BIN" | awk '{print $1}')"
+phone_sum="$(adb_root "sha256sum $WAXUM_DIR/waxum" | awk '{print $1}')"
+[[ "$phone_sum" == "$local_sum" ]] || die "waxum binary on the phone does not match the build"
 
 # process-compose owns waxum while it is running; the Magisk boot script is
 # only for a phone without process-compose.

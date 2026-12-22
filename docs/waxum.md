@@ -7,8 +7,8 @@ binary.
 
 | | |
 | --- | --- |
-| Source | `submodules/waxum` (git submodule of [imtaqin/waxum](https://github.com/imtaqin/waxum)) |
-| Build | this machine, `aarch64-linux-android` via the Android NDK (`mise run waxum-build`) |
+| Source | official Android build from [imtaqin/waxum](https://github.com/imtaqin/waxum) CI (no submodule) |
+| Build | `mise run waxum-build` - downloads the latest successful [`Android` workflow](https://github.com/imtaqin/waxum/actions/workflows/android.yml) artifact |
 | Install | `/data/adb/waxum` on the phone (`mise run waxum-install`) |
 | Listen | `0.0.0.0:3451` (`WAXUM_PORT` in `.env`) |
 | Access | `http://waxum.home.arpa` via Caddy, or `http://192.168.15.188:3451` |
@@ -17,35 +17,32 @@ binary.
 | Storage | SQLite `waxum.db` + `whatsapp_sessions/` under `/data/adb/waxum` |
 | Boot | `/data/adb/service.d/91-waxum.sh` |
 
-## Why cross-compile instead of running the release binary
+## Why not the release binary
 
 The upstream release `waxum-*-linux-arm64` is linked against glibc, which
-Android does not have (bionic). We rebuild from source with the Android NDK:
+Android does not have (bionic). Upstream's `Android` workflow builds the
+`aarch64-linux-android` target with the Android NDK on every push to `main`
+(and on demand), but uploads it as a GitHub Actions artifact - release assets
+only carry linux-amd64, linux-arm64 and windows-amd64.
 
-- the NDK's clang is used as C compiler, C++ compiler, archiver (`llvm-ar`) and
-  linker for `aarch64-linux-android` (API 30)
-- the Rust source comes from the submodule, never from a random checkout
-- a static musl build also runs on Android, but needs a separate musl cross
-  toolchain - the NDK path is faster and uses the platform libc directly
-
-The NDK is discovered from `ANDROID_NDK_HOME` or `~/Android/Sdk/ndk/<latest>`.
+`scripts/build/build-waxum.sh` downloads the artifact of the latest successful
+run, sanity-checks it (ELF, AArch64) and skips the download when the version is
+already in `.build/waxum-android`. Artifacts need an authenticated `gh`, and
+GitHub expires them after a while; re-running upstream's workflow restores one.
 
 ## Build and deploy
 
 ```bash
-git submodule update --init            # fetch the source
-mise install                          # rustup/cargo + zig
-mise run waxum-build                  # -> .build/waxum/aarch64-unknown-linux-musl/release/waxum
+mise run waxum-build                  # -> .build/waxum-android/waxum (+ VERSION)
 mise run waxum-install                # push, configure, start, verify
 ```
 
 ## Update
 
-`mise run up` (alias `u`) does everything: submodule update, rebuild, redeploy,
-plus the other services. Manually:
+`mise run up` (alias `u`) does everything: download the latest Android build,
+redeploy, plus the other services. Manually:
 
 ```bash
-git submodule update --remote submodules/waxum
 mise run waxum-build && mise run waxum-install
 ```
 
