@@ -77,9 +77,8 @@ else
 	"$REPO_ROOT/scripts/install/install-caddy.sh" --config-only || warn "Caddy config failed"
 fi
 
-log "checking waxum"
-"$REPO_ROOT/scripts/build/build-waxum.sh" || warn "waxum download failed"
-"$REPO_ROOT/scripts/install/install-waxum.sh" || warn "waxum deploy failed"
+log "checking the on-phone updater"
+"$REPO_ROOT/scripts/install/install-updater.sh" || warn "on-phone updater deploy failed"
 
 # mbsync is built on the phone from submodules/isync + patches/isync-android.patch.
 # Rebuild only when the repo source differs from what was built there last time.

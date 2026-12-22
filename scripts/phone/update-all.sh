@@ -4,7 +4,7 @@
 # Run from Termux:   ua     (or: updateall)
 # From the host:     adb shell su u0_a278 /data/data/com.termux/files/home/bin/ua
 #
-# Updates: Termux packages, AdGuard Home, Caddy, telegram-mcp, Dagu, process-compose, Magisk app.
+# Updates: Termux packages, AdGuard Home, Caddy, waxum, telegram-mcp, Dagu, process-compose, Magisk app.
 # Restarts: managed via process-compose.
 #
 # Repo configs (Caddyfile, dns-rewrites.conf, reservations) are applied from
@@ -64,7 +64,7 @@ done
 case "$RETRIES" in '' | *[!0-9]*) RETRIES=3 ;; esac
 case "$RETRY_DELAY" in '' | *[!0-9]*) RETRY_DELAY=2 ;; esac
 
-for dep in curl tar sed; do
+for dep in curl tar unzip sed; do
 	command -v "$dep" >/dev/null 2>&1 || {
 		warn "missing dependency: $dep"
 		exit 1
@@ -77,16 +77,24 @@ trap 'rm -rf "$TMP"' EXIT
 # The GitHub token must not show up in `ps`, so curl reads it from a
 # 0600 config file instead of a -H argument.
 AUTH_CONF="$TMP/curl-auth.conf"
-if [ -n "${GITHUB_TOKEN:-}" ]; then
-	(umask 077 && printf 'header = "Authorization: Bearer %s"\n' "$GITHUB_TOKEN" >"$AUTH_CONF")
+gh_token="${GITHUB_TOKEN:-}"
+# Waxum's Android build is a CI artifact, and artifacts download only
+# authenticated. The glance installer keeps the host's gh token root-only;
+# reuse it when the updater was started without GITHUB_TOKEN.
+if [ -z "$gh_token" ]; then
+	gh_token="$(asroot "cat /data/adb/glance/github-token" 2>/dev/null)"
+fi
+if [ -n "$gh_token" ]; then
+	(umask 077 && printf 'header = "Authorization: Bearer %s"\n' "$gh_token" >"$AUTH_CONF")
 	# A stale or revoked token would 401 every call: probe once and drop it.
 	code="$(curl -s -o /dev/null -w '%{http_code}' -m 8 --config "$AUTH_CONF" \
 		https://api.github.com/rate_limit || true)"
 	if [ "$code" != 200 ]; then
-		warn "GITHUB_TOKEN not usable (HTTP ${code:-no response}) - continuing unauthenticated"
+		warn "GitHub token not usable (HTTP ${code:-no response}) - continuing unauthenticated"
 		rm -f "$AUTH_CONF"
 	fi
 fi
+unset gh_token
 
 # curl_gh wraps curl with the configured retries and an optional token.
 # POSIX on purpose: phone-status starts this through `su u0_a278`, which runs
@@ -147,6 +155,46 @@ if [ -n "$caddy_latest" ] && [ "$caddy_cur" != "$caddy_latest" ]; then
 	fi
 else
 	log "Caddy up to date (${caddy_cur:-unknown})"
+fi
+
+# --- waxum -----------------------------------------------------------------
+log "checking waxum"
+WAXUM_DIR=/data/adb/waxum
+if asroot "test -f $WAXUM_DIR/.env"; then
+	# Upstream ships no Android release asset: the Android workflow uploads the
+	# NDK build as an artifact, so the newest artifact is the newest build.
+	art="$(curl_gh -fsSL "https://api.github.com/repos/imtaqin/waxum/actions/artifacts?name=waxum-aarch64-linux-android&per_page=1")"
+	art_sha="$(printf '%s' "$art" | sed -n 's/.*"head_sha": *"\([^"]*\)".*/\1/p' | head -1)"
+	art_url="$(printf '%s' "$art" | sed -n 's/.*"archive_download_url": *"\([^"]*\)".*/\1/p' | head -1)"
+	art_expired="$(printf '%s' "$art" | sed -n 's/.*"expired": *\([a-z]*\).*/\1/p' | head -1)"
+	waxum_tag="$(latest_tag imtaqin/waxum)"
+	if [ -n "$waxum_tag" ] && [ "$art_sha" = "$(curl_gh -fsSL "https://api.github.com/repos/imtaqin/waxum/commits/$waxum_tag" | sed -n 's/.*"sha": *"\([^"]*\)".*/\1/p' | head -1)" ]; then
+		waxum_latest="$waxum_tag"
+	elif [ -n "$art_sha" ]; then
+		waxum_latest="main-$(printf '%s' "$art_sha" | cut -c1-7)"
+	fi
+	waxum_cur="$(asroot "cat $WAXUM_DIR/VERSION" 2>/dev/null | head -1)"
+	if [ "$art_expired" = true ]; then
+		warn "waxum artifact expired - rerun the Android workflow in imtaqin/waxum"
+	elif [ -n "${waxum_latest:-}" ] && [ "$waxum_cur" != "$waxum_latest" ]; then
+		log "waxum ${waxum_cur:-unknown} -> $waxum_latest"
+		if curl_gh -fL -o "$TMP/waxum.zip" "$art_url" &&
+			mkdir -p "$TMP/waxum-art" &&
+			unzip -o -q "$TMP/waxum.zip" -d "$TMP/waxum-art"; then
+			asroot "$PC_DIR/process-compose process stop waxum -p 9001" || asroot "pkill -x waxum" || true
+			sleep 1
+			asroot "cp $TMP/waxum-art/waxum $WAXUM_DIR/waxum && chmod 755 $WAXUM_DIR/waxum"
+			printf '%s\n' "$waxum_latest" >"$TMP/waxum-version"
+			asroot "cp $TMP/waxum-version $WAXUM_DIR/VERSION"
+			asroot "$PC_DIR/process-compose process start waxum -p 9001" || true
+		else
+			warn "waxum download failed"
+		fi
+	else
+		log "waxum up to date (${waxum_cur:-unknown})"
+	fi
+else
+	log "waxum not installed - skipping"
 fi
 
 # --- telegram-mcp ----------------------------------------------------------

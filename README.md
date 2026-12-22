@@ -213,8 +213,7 @@ it, `boot-restore` undoes it, `boot-status` shows what is applied.
 | `mise run health`               | Check services, AdGuard DNS, process-compose, guard |
 | `mise run health-fix`           | Same check, restarting whatever is down             |
 | `mise run health-guard-install` | Install the on-phone watchdog (WhatsApp alerts)     |
-| `mise run waxum-build`          | Download the official waxum Android build          |
-| `mise run waxum-install`        | Deploy waxum to the phone and start it              |
+| `mise run waxum-install`        | Deploy waxum config to the phone and restart it     |
 | `mise run router-test`          | Check the DNS the router hands out                  |
 | `mise run up` (alias `u`)       | Update everything and run checks                    |
 | `mise run fmt`                  | Format shell, python, markdown and yaml             |

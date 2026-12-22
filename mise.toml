@@ -107,12 +107,8 @@ run = "./scripts/build/build-glance.sh"
 description = "Deploy the Glance dashboard to the phone"
 run = "./scripts/install/install-glance.sh"
 
-[tasks.waxum-build]
-description = "Download the official waxum Android build"
-run = "./scripts/build/build-waxum.sh"
-
 [tasks.waxum-install]
-description = "Deploy waxum to the phone and start it"
+description = "Deploy waxum config to the phone and restart it"
 run = "./scripts/install/install-waxum.sh"
 
 [tasks.ai-memory-build]

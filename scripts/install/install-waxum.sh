@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Deploy waxum (WhatsApp API gateway) to the phone and keep it running at boot.
+# Deploy waxum (WhatsApp API gateway) config to the phone and keep it running.
 #
-# - installs the cross-built binary to /data/adb/waxum
 # - writes the config (.env) from this repo's .env and ~/.credentials
 # - installs a Magisk boot script
 # - restarts the service and checks the API port
 #
-# Requires: a built binary (mise run waxum-build), root on the phone.
+# The binary itself is installed and updated by the on-phone updater
+# (scripts/phone/update-all.sh, artifact from imtaqin/waxum CI).
+#
+# Requires: root on the phone.
 
 source "$(dirname "$0")/../lib.sh"
 
@@ -14,26 +16,12 @@ connect
 
 WAXUM_DIR=/data/adb/waxum
 PORT="${WAXUM_PORT:-3451}"
-BIN="$REPO_ROOT/.build/waxum-android/waxum"
 
-[[ -x "$BIN" ]] || die "waxum not built - run: mise run waxum-build"
 : "${WAXUM_JWT_SECRET:?missing WAXUM_JWT_SECRET in ~/.credentials}"
 : "${WAXUM_SUPERADMIN_TOKEN:?missing WAXUM_SUPERADMIN_TOKEN in ~/.credentials}"
 
-# stop the old process first - copying over a running binary fails (ETXTBSY)
-if pc_running; then
-	adb_root "$PC_BIN process stop waxum -p $PC_PORT" >/dev/null 2>&1 || true
-else
-	adb_root "pkill -x waxum" || true
-fi
-sleep 1
-
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-
-adb_dev push "$BIN" /data/local/tmp/waxum >/dev/null
-VERSION_FILE="$REPO_ROOT/.build/waxum-android/VERSION"
-[[ -f "$VERSION_FILE" ]] && adb_dev push "$VERSION_FILE" /data/local/tmp/waxum-version >/dev/null
 
 cat >"$TMP/waxum.env" <<EOF
 # waxum on the Moto G8 Power (managed by setup-motog8power)
@@ -49,16 +37,10 @@ EOF
 adb_dev push "$TMP/waxum.env" /data/local/tmp/waxum.env >/dev/null
 
 adb_root "mkdir -p $WAXUM_DIR
-  cp /data/local/tmp/waxum $WAXUM_DIR/waxum
-  chmod 755 $WAXUM_DIR/waxum
-  cp /data/local/tmp/waxum-version $WAXUM_DIR/VERSION 2>/dev/null || true
   cp /data/local/tmp/waxum.env $WAXUM_DIR/.env
   chmod 600 $WAXUM_DIR/.env
-  rm -f /data/local/tmp/waxum /data/local/tmp/waxum.env /data/local/tmp/waxum-version"
-log "installed $WAXUM_DIR (binary + .env)"
-local_sum="$(sha256sum "$BIN" | awk '{print $1}')"
-phone_sum="$(adb_root "sha256sum $WAXUM_DIR/waxum" | awk '{print $1}')"
-[[ "$phone_sum" == "$local_sum" ]] || die "waxum binary on the phone does not match the build"
+  rm -f /data/local/tmp/waxum.env"
+log "installed $WAXUM_DIR/.env"
 
 # process-compose owns waxum while it is running; the Magisk boot script is
 # only for a phone without process-compose.
@@ -78,6 +60,11 @@ sleep 12
 cd $WAXUM_DIR
 nohup $WAXUM_DIR/waxum >> $WAXUM_DIR/waxum.log 2>&1 &
 EOF
+fi
+
+if ! adb_root "test -x $WAXUM_DIR/waxum"; then
+	warn "waxum binary is not installed - run the updater on the phone (ua) to fetch it"
+	exit 0
 fi
 
 if pc_running; then

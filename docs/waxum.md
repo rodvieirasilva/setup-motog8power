@@ -7,9 +7,9 @@ binary.
 
 | | |
 | --- | --- |
-| Source | official Android build from [imtaqin/waxum](https://github.com/imtaqin/waxum) CI (no submodule) |
-| Build | `mise run waxum-build` - downloads the latest successful [`Android` workflow](https://github.com/imtaqin/waxum/actions/workflows/android.yml) artifact |
-| Install | `/data/adb/waxum` on the phone (`mise run waxum-install`) |
+| Source | official Android build from [imtaqin/waxum](https://github.com/imtaqin/waxum) CI |
+| Update | on the phone: `ua` (or the Glance update button) - `scripts/phone/update-all.sh` |
+| Install | `/data/adb/waxum` on the phone, config from `mise run waxum-install` |
 | Listen | `0.0.0.0:3451` (`WAXUM_PORT` in `.env`) |
 | Access | `http://waxum.home.arpa` via Caddy, or `http://192.168.15.188:3451` |
 | Dashboard | `/` and Swagger UI at `/swagger-ui` |
@@ -25,26 +25,28 @@ Android does not have (bionic). Upstream's `Android` workflow builds the
 (and on demand), but uploads it as a GitHub Actions artifact - release assets
 only carry linux-amd64, linux-arm64 and windows-amd64.
 
-`scripts/build/build-waxum.sh` downloads the artifact of the latest successful
-run, sanity-checks it (ELF, AArch64) and skips the download when the version is
-already in `.build/waxum-android`. Artifacts need an authenticated `gh`, and
-GitHub expires them after a while; re-running upstream's workflow restores one.
-
-## Build and deploy
-
-```bash
-mise run waxum-build                  # -> .build/waxum-android/waxum (+ VERSION)
-mise run waxum-install                # push, configure, start, verify
-```
+So the binary is not built on the host anymore: the on-phone updater downloads
+the newest artifact (authenticated - it reuses the GitHub token the Glance
+installer stores) and swaps it in through process-compose. Artifacts expire
+after a while; re-running upstream's workflow restores one.
 
 ## Update
 
-`mise run up` (alias `u`) does everything: download the latest Android build,
-redeploy, plus the other services. Manually:
+On the phone (Termux) or through the Glance update button:
 
 ```bash
-mise run waxum-build && mise run waxum-install
+ua                    # update everything, waxum included
 ```
+
+The updater also writes `/data/adb/waxum/VERSION` (the release tag, or
+`main-<sha>` when the artifact is ahead of the last release).
+
+## Install
+
+`mise run waxum-install` only deploys the config: it writes
+`/data/adb/waxum/.env`, installs the boot script and restarts the service
+(when the binary is already there). On a fresh phone run the updater once
+(`ua`) to fetch the binary.
 
 ## Configuration
 
