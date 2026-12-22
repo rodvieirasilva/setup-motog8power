@@ -58,11 +58,15 @@ lives in waxum's `.env`:
 
 - `BRIDGE_INCLUDE_OWN_MESSAGES=1` - also forward messages sent by the session
   itself, so you can command the agent from your own WhatsApp.
-- `BRIDGE_OWN_PREFIXES=@bot,/bot` - only forward own messages that start with
-  one of these, so everyday chatting does not reach the agent.
+- `BRIDGE_OWN_PREFIXES=@bot,/bot,@pico,/pico` - only forward own messages
+  that start with one of these, so everyday chatting does not reach the
+  agent.
 - `BRIDGE_IGNORE_PREFIXES` - optional; any message starting with one of these
   is dropped (e.g. the prefix the agent puts on its replies), so the agent's
   answer cannot loop back into it.
+- `BRIDGE_STRIP_DEVICE=1` - drop the per-device suffix from the sender JID
+  (`207326795550938:31@lid` -> `207326795550938@lid`), so allow-lists match
+  the account and not one of its devices.
 
 Send `@bot <request>` in a chat; PicoClaw receives it and answers in the
 same chat. The own-message forwarding is an upstream patch - the phone runs a

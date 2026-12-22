@@ -37,7 +37,10 @@ WAXUM_ALLOW_PRIVATE_WEBHOOKS=${WAXUM_ALLOW_PRIVATE_WEBHOOKS:-1}
 # only when they address the bot - "@bot ..." or "/bot ...". The agent's
 # replies are own messages too and are not prefixed, so they do not loop back.
 BRIDGE_INCLUDE_OWN_MESSAGES=${BRIDGE_INCLUDE_OWN_MESSAGES:-1}
-BRIDGE_OWN_PREFIXES=${BRIDGE_OWN_PREFIXES:-@bot,/bot}
+BRIDGE_OWN_PREFIXES=${BRIDGE_OWN_PREFIXES:-@bot,/bot,@pico,/pico}
+# The sender JID carries a per-device suffix (2073...:31@lid) that changes
+# between messages - strip it so allow-lists match the account.
+BRIDGE_STRIP_DEVICE=${BRIDGE_STRIP_DEVICE:-1}
 EOF
 adb_dev push "$TMP/waxum.env" /data/local/tmp/waxum.env >/dev/null
 
