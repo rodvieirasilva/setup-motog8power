@@ -11,3 +11,6 @@
 [submodule "submodules/vaultwarden"]
 	path = submodules/vaultwarden
 	url = https://github.com/dani-garcia/vaultwarden
+[submodule "submodules/waxum"]
+	path = submodules/waxum
+	url = https://github.com/rodvieirasilva/waxum.git

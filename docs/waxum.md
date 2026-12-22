@@ -48,6 +48,26 @@ The updater also writes `/data/adb/waxum/VERSION` (the release tag, or
 (when the binary is already there). On a fresh phone run the updater once
 (`ua`) to fetch the binary.
 
+## PicoClaw bridge
+
+Agents such as PicoClaw share the paired session through the messaging bridge
+(its `whatsapp` channel with `bridge_url` ->
+`ws://127.0.0.1:3451/api/v1/sessions/rodrigo/bridge/ws?token=...`, using a
+session-scoped token minted with `POST /api/v1/tokens`). The bridge config
+lives in waxum's `.env`:
+
+- `BRIDGE_INCLUDE_OWN_MESSAGES=1` - also forward messages sent by the session
+  itself, so you can command the agent from your own WhatsApp.
+- `BRIDGE_OWN_PREFIXES=@bot,/bot` - only forward own messages that start with
+  one of these, so everyday chatting does not reach the agent.
+- `BRIDGE_IGNORE_PREFIXES` - optional; any message starting with one of these
+  is dropped (e.g. the prefix the agent puts on its replies), so the agent's
+  answer cannot loop back into it.
+
+Send `@bot <request>` in a chat; PicoClaw receives it and answers in the
+same chat. The own-message forwarding is an upstream patch - the phone runs a
+patched build until it merges.
+
 ## Configuration
 
 All config is code:

@@ -33,6 +33,11 @@ SUPERADMIN_TOKEN=$WAXUM_SUPERADMIN_TOKEN
 PUBLIC_BASE_URL=http://waxum.home.arpa
 # Allow webhooks to target the LAN (mymessages on the NAS) - opt-in SSRF bypass
 WAXUM_ALLOW_PRIVATE_WEBHOOKS=${WAXUM_ALLOW_PRIVATE_WEBHOOKS:-1}
+# Messaging bridge (PicoClaw): also forward the session's own messages, but
+# only when they address the bot - "@bot ..." or "/bot ...". The agent's
+# replies are own messages too and are not prefixed, so they do not loop back.
+BRIDGE_INCLUDE_OWN_MESSAGES=${BRIDGE_INCLUDE_OWN_MESSAGES:-1}
+BRIDGE_OWN_PREFIXES=${BRIDGE_OWN_PREFIXES:-@bot,/bot}
 EOF
 adb_dev push "$TMP/waxum.env" /data/local/tmp/waxum.env >/dev/null
 
