@@ -1,42 +1,51 @@
 # Caddy on the Moto G8 Power
 # Deployed to /data/adb/caddy/Caddyfile by scripts/install/install-caddy.sh
 #
-# dns.home.arpa   -> AdGuard Home web UI (127.0.0.1:3000) on both 80 and 443
-# caddy.home.arpa -> Caddy admin API (127.0.0.1:2019)
-# proxy.home.arpa -> main homelab host (reverse proxy there)
+# Two address families for every service:
 #
-# 443 uses Caddy's internal CA (self-signed) - install the root CA from
+#   1. <name>.local.arpa (HTTP only)
+#      - :80  reverse proxies to the service on the phone (or the upstream it
+#              proxies to)
+#      - :443 redirects (302) to http://<name>.local.arpa<uri> using the
+#              request host - never an IP. local.arpa will never have a public
+#              certificate, so HTTPS is a dead end that bounces back to HTTP.
+#
+#   2. motog8power.bicolor-goanna.ts.net:<port> (HTTPS only)
+#      The Tailscale certificate is valid for the node name only, so every
+#      service gets its own port. 8443 is AdGuard's DoH port, the aliases
+#      start at 9443:
+#        9443 vault      9444 dns        9445 dagu       9446 process
+#        9447 processes  9448 telegram   9449 waxum      9450 memory
+#        9451 pico       9452 glance     9453 status     9454 hermes
+#        9455 waha       9456 caddy      9457 proxy      9458 mymessages
+#        9459 svcs.nas   9460 dragonboard 9461 iptv
+#
+# The old home.arpa / .local names are kept as aliases so existing links and
+# service configs keep working. Their HTTPS listeners still use Caddy's
+# internal CA (install the root CA from
 # /data/adb/caddy/data/caddy/pki/authorities/local/root.crt on clients that
-# should trust it.
-
+# should trust it).
 {
 	admin 127.0.0.1:2019 {
-		origins caddy.home.arpa 127.0.0.1:2019
+		origins caddy.local.arpa caddy.home.arpa motog8power.bicolor-goanna.ts.net 127.0.0.1:2019
 	}
 	http_port 80
 	https_port 443
 }
 
-dns.home.arpa {
-	tls internal
+# --- shared upstream handlers ------------------------------------------------
+
+(dns_ui) {
 	reverse_proxy 127.0.0.1:3000
 }
 
-http://dns.home.arpa {
-	reverse_proxy 127.0.0.1:3000
+(caddy_admin) {
+	reverse_proxy 127.0.0.1:2019 {
+		header_up Host 127.0.0.1:2019
+	}
 }
 
-caddy.home.arpa {
-	tls internal
-	reverse_proxy 127.0.0.1:2019
-}
-
-http://caddy.home.arpa {
-	reverse_proxy 127.0.0.1:2019
-}
-
-jobs.home.arpa, dagu.home.arpa {
-	tls internal
+(dagu) {
 	@mcp path /mcp /mcp/*
 	handle @mcp {
 		reverse_proxy 127.0.0.1:8088 {
@@ -48,20 +57,7 @@ jobs.home.arpa, dagu.home.arpa {
 	}
 }
 
-http://jobs.home.arpa, http://dagu.home.arpa {
-	@mcp path /mcp /mcp/*
-	handle @mcp {
-		reverse_proxy 127.0.0.1:8088 {
-			header_up Host 127.0.0.1:8088
-		}
-	}
-	handle {
-		reverse_proxy 127.0.0.1:8088
-	}
-}
-
-process.home.arpa, process.local, process-compose.home.arpa, process-compose.local, services.motog8power.home.arpa, services.motog8power.local, svcs.motog8power.home.arpa, svcs.motog8power.local, svcs.mg8.home.arpa, svcs.mg8.local, svcs.lab.home.arpa, svcs.lab.local {
-	tls internal
+(process_local) {
 	@mcp path /sse /message*
 	handle @mcp {
 		reverse_proxy 127.0.0.1:9002 {
@@ -70,40 +66,14 @@ process.home.arpa, process.local, process-compose.home.arpa, process-compose.loc
 	}
 	@tui path /tui /tui/*
 	handle @tui {
-		redir http://processes.home.arpa 302
+		redir http://processes.local.arpa 302
 	}
 	handle {
 		reverse_proxy 127.0.0.1:9001
 	}
 }
 
-http://process.home.arpa, http://process.local, http://process-compose.home.arpa, http://process-compose.local, http://services.motog8power.home.arpa, http://services.motog8power.local, http://svcs.motog8power.home.arpa, http://svcs.motog8power.local, http://svcs.mg8.home.arpa, http://svcs.mg8.local, http://svcs.lab.home.arpa, http://svcs.lab.local {
-	@mcp path /sse /message*
-	handle @mcp {
-		reverse_proxy 127.0.0.1:9002 {
-			header_up Host 127.0.0.1:9002
-		}
-	}
-	@tui path /tui /tui/*
-	handle @tui {
-		redir http://processes.home.arpa 302
-	}
-	handle {
-		reverse_proxy 127.0.0.1:9001
-	}
-}
-
-processes.home.arpa, processes.local, pc-webui.home.arpa, pc-webui.local, webui.home.arpa, webui.local {
-	tls internal
-	reverse_proxy 127.0.0.1:18081
-}
-
-http://processes.home.arpa, http://processes.local, http://pc-webui.home.arpa, http://pc-webui.local, http://webui.home.arpa, http://webui.local {
-	reverse_proxy 127.0.0.1:18081
-}
-
-svcs.nas.home.arpa, svcs.nas.local, process.nas.home.arpa, process.nas.local {
-	tls internal
+(process_nas) {
 	@mcp path /sse /message*
 	handle @mcp {
 		reverse_proxy 192.168.15.18:9002 {
@@ -112,31 +82,14 @@ svcs.nas.home.arpa, svcs.nas.local, process.nas.home.arpa, process.nas.local {
 	}
 	@tui path /tui /tui/*
 	handle @tui {
-		redir http://processes.home.arpa 302
+		redir http://processes.local.arpa 302
 	}
 	handle {
 		reverse_proxy 192.168.15.18:9001
 	}
 }
 
-http://svcs.nas.home.arpa, http://svcs.nas.local, http://process.nas.home.arpa, http://process.nas.local {
-	@mcp path /sse /message*
-	handle @mcp {
-		reverse_proxy 192.168.15.18:9002 {
-			header_up Host 127.0.0.1:9002
-		}
-	}
-	@tui path /tui /tui/*
-	handle @tui {
-		redir http://processes.home.arpa 302
-	}
-	handle {
-		reverse_proxy 192.168.15.18:9001
-	}
-}
-
-svcs.dragonboard.home.arpa, svcs.dragonboard.local, process.dragonboard.home.arpa, process.dragonboard.local {
-	tls internal
+(process_dragonboard) {
 	@mcp path /sse /message*
 	handle @mcp {
 		reverse_proxy 192.168.15.96:9002 {
@@ -145,227 +98,74 @@ svcs.dragonboard.home.arpa, svcs.dragonboard.local, process.dragonboard.home.arp
 	}
 	@tui path /tui /tui/*
 	handle @tui {
-		redir http://processes.home.arpa 302
+		redir http://processes.local.arpa 302
 	}
 	handle {
 		reverse_proxy 192.168.15.96:9001
 	}
 }
 
-http://svcs.dragonboard.home.arpa, http://svcs.dragonboard.local, http://process.dragonboard.home.arpa, http://process.dragonboard.local {
-	@mcp path /sse /message*
-	handle @mcp {
-		reverse_proxy 192.168.15.96:9002 {
-			header_up Host 127.0.0.1:9002
-		}
-	}
-	@tui path /tui /tui/*
-	handle @tui {
-		redir http://processes.home.arpa 302
-	}
-	handle {
-		reverse_proxy 192.168.15.96:9001
-	}
-}
-
-proxy.home.arpa {
-	tls internal
-	reverse_proxy 192.168.15.18:80
-}
-
-http://proxy.home.arpa {
-	reverse_proxy 192.168.15.18:80
-}
-
-waha.home.arpa {
-	tls internal
-	reverse_proxy 127.0.0.1:3080
-}
-
-http://waha.home.arpa {
-	reverse_proxy 127.0.0.1:3080
-}
-
-telegram.home.arpa {
-	tls internal
-	reverse_proxy 127.0.0.1:8765
-}
-
-http://telegram.home.arpa {
-	reverse_proxy 127.0.0.1:8765
-}
-
-mymessages.home.arpa, mymessages.local, msg.home.arpa, msg.local {
-	tls internal
-	reverse_proxy http://192.168.15.18:8765
-}
-
-http://mymessages.home.arpa, http://mymessages.local, http://msg.home.arpa, http://msg.local {
-	reverse_proxy http://192.168.15.18:8765
-}
-
-waxum.home.arpa {
-	tls internal
-	reverse_proxy 127.0.0.1:3451
-}
-
-http://waxum.home.arpa {
-	reverse_proxy 127.0.0.1:3451
-}
-
-# Vaultwarden password vault
-vault.home.arpa, vault.local {
-	tls internal
-	reverse_proxy 127.0.0.1:8222
-}
-
-http://vault.home.arpa, http://vault.local {
-	reverse_proxy 127.0.0.1:8222
-}
-
-# Vaultwarden over Tailscale MagicDNS with a publicly trusted certificate
-# (tailscale cert, renewed by Dagu - dagu/dags/tailscale-cert.yaml). Use this
-# URL for apps that do not trust Caddy's internal CA, e.g. Bitwarden Android.
-# The port aliases below reuse the same cert: a TLS certificate covers the
-# hostname, not the port.
-(tailscale_cert) {
-	tls /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.crt /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.key
-}
-
-# The vault is NOT served on 443 - only on its dedicated port (9443 below).
-# Make 443 an explicit dead end instead of Caddy's empty 200.
-https://motog8power.bicolor-goanna.ts.net {
-	import tailscale_cert
-	respond "not found" 404
-}
-
-# --- Tailscale port aliases ------------------------------------------------
-# Every phone service also answers on the MagicDNS name by port, all with the
-# publicly trusted certificate above. 8443 is AdGuard's DoH port, so the
-# aliases start at 9444. HTTPS only; plain http stays on home.arpa.
-#   9443 vault    9444 dns      9445 dagu      9446 process
-#   9447 processes 9448 telegram 9449 waxum    9450 memory
-#   9451 pico     9452 glance   9453 status   9454 hermes
-
-https://motog8power.bicolor-goanna.ts.net:9443 {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:8222
-}
-
-https://motog8power.bicolor-goanna.ts.net:9444 {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:3000
-}
-
-https://motog8power.bicolor-goanna.ts.net:9445 {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:8088 {
-		header_up Host 127.0.0.1:8088
-	}
-}
-
-https://motog8power.bicolor-goanna.ts.net:9446 {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:9001
-}
-
-https://motog8power.bicolor-goanna.ts.net:9447 {
-	import tailscale_cert
+(processes_ui) {
 	reverse_proxy 127.0.0.1:18081
 }
 
-https://motog8power.bicolor-goanna.ts.net:9448 {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:8765
+(proxy_main) {
+	reverse_proxy 192.168.15.18:80
 }
 
-https://motog8power.bicolor-goanna.ts.net:9449 {
-	import tailscale_cert
+(waha) {
+	# The old WAHA name is now served by waxum on 3451 (there is no process
+	# on 3080 anymore).
 	reverse_proxy 127.0.0.1:3451
 }
 
-https://motog8power.bicolor-goanna.ts.net:9450 {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:49374
+(telegram) {
+	reverse_proxy 127.0.0.1:8765
 }
 
-https://motog8power.bicolor-goanna.ts.net:9451 {
-	import tailscale_cert
+(mymessages) {
+	reverse_proxy http://192.168.15.18:8765
+}
+
+(waxum) {
+	reverse_proxy 127.0.0.1:3451
+}
+
+(vault) {
+	reverse_proxy 127.0.0.1:8222
+}
+
+(hermes) {
+	reverse_proxy 127.0.0.1:9119 {
+		header_up Host 127.0.0.1:9119
+	}
+}
+
+(pico) {
 	reverse_proxy 127.0.0.1:18800 {
 		header_up Host 127.0.0.1:18800
 	}
 }
 
-https://motog8power.bicolor-goanna.ts.net:9452 {
-	import tailscale_cert
+(memory) {
+	reverse_proxy 127.0.0.1:49374
+}
+
+(iptv) {
+	reverse_proxy 192.168.15.96:8080 {
+		flush_interval -1
+	}
+}
+
+(glance) {
 	reverse_proxy 127.0.0.1:8085
 }
 
-https://motog8power.bicolor-goanna.ts.net:9453 {
-	import tailscale_cert
+(status) {
 	reverse_proxy 127.0.0.1:8089
 }
 
-https://motog8power.bicolor-goanna.ts.net:9454 {
-	import tailscale_cert
-	reverse_proxy 127.0.0.1:9119 {
-		header_up Host 127.0.0.1:9119
-	}
-}
-
-# Hermes agent dashboard
-hermes.home.arpa {
-	tls internal
-	reverse_proxy 127.0.0.1:9119 {
-		header_up Host 127.0.0.1:9119
-	}
-}
-
-http://hermes.home.arpa {
-	reverse_proxy 127.0.0.1:9119 {
-		header_up Host 127.0.0.1:9119
-	}
-}
-
-# PicoClaw launcher / config UI
-pico.home.arpa {
-	tls internal
-	reverse_proxy 127.0.0.1:18800 {
-		header_up Host 127.0.0.1:18800
-	}
-}
-
-http://pico.home.arpa {
-	reverse_proxy 127.0.0.1:18800 {
-		header_up Host 127.0.0.1:18800
-	}
-}
-
-# ai-memory (memory server for agents) - web UI, MCP and hooks share :49374
-memory.home.arpa, memory.local {
-	tls internal
-	reverse_proxy 127.0.0.1:49374
-}
-
-http://memory.home.arpa, http://memory.local {
-	reverse_proxy 127.0.0.1:49374
-}
-
-iptv.home.arpa, iptv.local, tv.home.arpa, tv.local, smooth-iptv.home.arpa, smooth-iptv.local, smooth.home.arpa, smooth.local {
-	tls internal
-	reverse_proxy 192.168.15.96:8080 {
-		flush_interval -1
-	}
-}
-
-http://iptv.home.arpa, http://iptv.local, http://tv.home.arpa, http://tv.local, http://smooth-iptv.home.arpa, http://smooth-iptv.local, http://smooth.home.arpa, http://smooth.local {
-	reverse_proxy 192.168.15.96:8080 {
-		flush_interval -1
-	}
-}
-
-home.arpa, motog8power.home.arpa, local.home.arpa, lab.home.arpa, rj.home.lab {
-	tls internal
+(home) {
 	# phone-status owns the update and mail actions (8089), Glance the rest.
 	@phone path /update* /mail*
 	handle @phone {
@@ -376,12 +176,369 @@ home.arpa, motog8power.home.arpa, local.home.arpa, lab.home.arpa, rj.home.lab {
 	}
 }
 
+(local_arpa_https) {
+	tls internal
+	redir http://{host}{uri} 302
+}
+
+(tailscale_cert) {
+	tls /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.crt /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.key
+}
+
+# --- canonical: *.local.arpa -------------------------------------------------
+# Every name answers on :80 (proxy) and :443 (redirect to plain http).
+
+https://dns.local.arpa, https://caddy.local.arpa, https://jobs.local.arpa, https://dagu.local.arpa, https://process.local.arpa, https://process-compose.local.arpa, https://svcs.local.arpa, https://services.local.arpa, https://processes.local.arpa, https://pc-webui.local.arpa, https://webui.local.arpa, https://svcs.nas.local.arpa, https://process.nas.local.arpa, https://svcs.dragonboard.local.arpa, https://process.dragonboard.local.arpa, https://proxy.local.arpa, https://waha.local.arpa, https://telegram.local.arpa, https://mymessages.local.arpa, https://msg.local.arpa, https://waxum.local.arpa, https://vault.local.arpa, https://hermes.local.arpa, https://pico.local.arpa, https://memory.local.arpa, https://iptv.local.arpa, https://tv.local.arpa, https://smooth-iptv.local.arpa, https://smooth.local.arpa, https://local.arpa, https://motog8power.local.arpa, https://home.local.arpa, https://lab.local.arpa, https://rj.local.arpa, https://glance.local.arpa, https://status.local.arpa {
+	import local_arpa_https
+}
+
+http://dns.local.arpa {
+	import dns_ui
+}
+
+http://caddy.local.arpa {
+	import caddy_admin
+}
+
+http://jobs.local.arpa, http://dagu.local.arpa {
+	import dagu
+}
+
+http://process.local.arpa, http://process-compose.local.arpa, http://svcs.local.arpa, http://services.local.arpa {
+	import process_local
+}
+
+http://processes.local.arpa, http://pc-webui.local.arpa, http://webui.local.arpa {
+	import processes_ui
+}
+
+http://svcs.nas.local.arpa, http://process.nas.local.arpa {
+	import process_nas
+}
+
+http://svcs.dragonboard.local.arpa, http://process.dragonboard.local.arpa {
+	import process_dragonboard
+}
+
+http://proxy.local.arpa {
+	import proxy_main
+}
+
+http://waha.local.arpa {
+	import waha
+}
+
+http://telegram.local.arpa {
+	import telegram
+}
+
+http://mymessages.local.arpa, http://msg.local.arpa {
+	import mymessages
+}
+
+http://waxum.local.arpa {
+	import waxum
+}
+
+http://vault.local.arpa {
+	import vault
+}
+
+http://hermes.local.arpa {
+	import hermes
+}
+
+http://pico.local.arpa {
+	import pico
+}
+
+http://memory.local.arpa {
+	import memory
+}
+
+http://iptv.local.arpa, http://tv.local.arpa, http://smooth-iptv.local.arpa, http://smooth.local.arpa {
+	import iptv
+}
+
+http://local.arpa, http://motog8power.local.arpa, http://home.local.arpa, http://lab.local.arpa, http://rj.local.arpa {
+	import home
+}
+
+http://glance.local.arpa {
+	import glance
+}
+
+http://status.local.arpa {
+	import status
+}
+
+# --- canonical: motog8power.bicolor-goanna.ts.net:<port> ---------------------
+# Public certificate from Tailscale (renewed by Dagu -
+# dagu/dags/tailscale-cert.yaml). HTTPS only.
+
+# 443 is an explicit dead end instead of Caddy's empty 200.
+https://motog8power.bicolor-goanna.ts.net {
+	import tailscale_cert
+	respond "not found" 404
+}
+
+https://motog8power.bicolor-goanna.ts.net:9443 {
+	import tailscale_cert
+	import vault
+}
+
+https://motog8power.bicolor-goanna.ts.net:9444 {
+	import tailscale_cert
+	import dns_ui
+}
+
+https://motog8power.bicolor-goanna.ts.net:9445 {
+	import tailscale_cert
+	import dagu
+}
+
+https://motog8power.bicolor-goanna.ts.net:9446 {
+	import tailscale_cert
+	import process_local
+}
+
+https://motog8power.bicolor-goanna.ts.net:9447 {
+	import tailscale_cert
+	import processes_ui
+}
+
+https://motog8power.bicolor-goanna.ts.net:9448 {
+	import tailscale_cert
+	import telegram
+}
+
+https://motog8power.bicolor-goanna.ts.net:9449 {
+	import tailscale_cert
+	import waxum
+}
+
+https://motog8power.bicolor-goanna.ts.net:9450 {
+	import tailscale_cert
+	import memory
+}
+
+https://motog8power.bicolor-goanna.ts.net:9451 {
+	import tailscale_cert
+	import pico
+}
+
+https://motog8power.bicolor-goanna.ts.net:9452 {
+	import tailscale_cert
+	import glance
+}
+
+https://motog8power.bicolor-goanna.ts.net:9453 {
+	import tailscale_cert
+	import status
+}
+
+https://motog8power.bicolor-goanna.ts.net:9454 {
+	import tailscale_cert
+	import hermes
+}
+
+https://motog8power.bicolor-goanna.ts.net:9455 {
+	import tailscale_cert
+	import waha
+}
+
+https://motog8power.bicolor-goanna.ts.net:9456 {
+	import tailscale_cert
+	import caddy_admin
+}
+
+https://motog8power.bicolor-goanna.ts.net:9457 {
+	import tailscale_cert
+	import proxy_main
+}
+
+https://motog8power.bicolor-goanna.ts.net:9458 {
+	import tailscale_cert
+	import mymessages
+}
+
+https://motog8power.bicolor-goanna.ts.net:9459 {
+	import tailscale_cert
+	import process_nas
+}
+
+https://motog8power.bicolor-goanna.ts.net:9460 {
+	import tailscale_cert
+	import process_dragonboard
+}
+
+https://motog8power.bicolor-goanna.ts.net:9461 {
+	import tailscale_cert
+	import iptv
+}
+
+# --- legacy aliases: *.home.arpa and *.local ---------------------------------
+# Kept so existing bookmarks and service configs (Glance, Dagu, waxum,
+# vaultwarden, ...) continue to resolve and reach the same backends.
+
+dns.home.arpa {
+	tls internal
+	import dns_ui
+}
+
+http://dns.home.arpa {
+	import dns_ui
+}
+
+caddy.home.arpa {
+	tls internal
+	import caddy_admin
+}
+
+http://caddy.home.arpa {
+	import caddy_admin
+}
+
+jobs.home.arpa, dagu.home.arpa {
+	tls internal
+	import dagu
+}
+
+http://jobs.home.arpa, http://dagu.home.arpa {
+	import dagu
+}
+
+process.home.arpa, process.local, process-compose.home.arpa, process-compose.local, services.motog8power.home.arpa, services.motog8power.local, svcs.motog8power.home.arpa, svcs.motog8power.local, svcs.mg8.home.arpa, svcs.mg8.local, svcs.lab.home.arpa, svcs.lab.local {
+	tls internal
+	import process_local
+}
+
+http://process.home.arpa, http://process.local, http://process-compose.home.arpa, http://process-compose.local, http://services.motog8power.home.arpa, http://services.motog8power.local, http://svcs.motog8power.home.arpa, http://svcs.motog8power.local, http://svcs.mg8.home.arpa, http://svcs.mg8.local, http://svcs.lab.home.arpa, http://svcs.lab.local {
+	import process_local
+}
+
+processes.home.arpa, processes.local, pc-webui.home.arpa, pc-webui.local, webui.home.arpa, webui.local {
+	tls internal
+	import processes_ui
+}
+
+http://processes.home.arpa, http://processes.local, http://pc-webui.home.arpa, http://pc-webui.local, http://webui.home.arpa, http://webui.local {
+	import processes_ui
+}
+
+svcs.nas.home.arpa, svcs.nas.local, process.nas.home.arpa, process.nas.local {
+	tls internal
+	import process_nas
+}
+
+http://svcs.nas.home.arpa, http://svcs.nas.local, http://process.nas.home.arpa, http://process.nas.local {
+	import process_nas
+}
+
+svcs.dragonboard.home.arpa, svcs.dragonboard.local, process.dragonboard.home.arpa, process.dragonboard.local {
+	tls internal
+	import process_dragonboard
+}
+
+http://svcs.dragonboard.home.arpa, http://svcs.dragonboard.local, http://process.dragonboard.home.arpa, http://process.dragonboard.local {
+	import process_dragonboard
+}
+
+proxy.home.arpa {
+	tls internal
+	import proxy_main
+}
+
+http://proxy.home.arpa {
+	import proxy_main
+}
+
+waha.home.arpa {
+	tls internal
+	import waha
+}
+
+http://waha.home.arpa {
+	import waha
+}
+
+telegram.home.arpa {
+	tls internal
+	import telegram
+}
+
+http://telegram.home.arpa {
+	import telegram
+}
+
+mymessages.home.arpa, mymessages.local, msg.home.arpa, msg.local {
+	tls internal
+	import mymessages
+}
+
+http://mymessages.home.arpa, http://mymessages.local, http://msg.home.arpa, http://msg.local {
+	import mymessages
+}
+
+waxum.home.arpa {
+	tls internal
+	import waxum
+}
+
+http://waxum.home.arpa {
+	import waxum
+}
+
+vault.home.arpa, vault.local {
+	tls internal
+	import vault
+}
+
+http://vault.home.arpa, http://vault.local {
+	import vault
+}
+
+hermes.home.arpa {
+	tls internal
+	import hermes
+}
+
+http://hermes.home.arpa {
+	import hermes
+}
+
+pico.home.arpa {
+	tls internal
+	import pico
+}
+
+http://pico.home.arpa {
+	import pico
+}
+
+memory.home.arpa, memory.local {
+	tls internal
+	import memory
+}
+
+http://memory.home.arpa, http://memory.local {
+	import memory
+}
+
+iptv.home.arpa, iptv.local, tv.home.arpa, tv.local, smooth-iptv.home.arpa, smooth-iptv.local, smooth.home.arpa, smooth.local {
+	tls internal
+	import iptv
+}
+
+http://iptv.home.arpa, http://iptv.local, http://tv.home.arpa, http://tv.local, http://smooth-iptv.home.arpa, http://smooth-iptv.local, http://smooth.home.arpa, http://smooth.local {
+	import iptv
+}
+
+home.arpa, motog8power.home.arpa, local.home.arpa, lab.home.arpa, rj.home.lab {
+	tls internal
+	import home
+}
+
 http://home.arpa, http://motog8power.home.arpa, http://local.home.arpa, http://lab.home.arpa, http://rj.home.lab {
-	@phone path /update* /mail*
-	handle @phone {
-		reverse_proxy 127.0.0.1:8089
-	}
-	handle {
-		reverse_proxy 127.0.0.1:8085
-	}
+	import home
 }

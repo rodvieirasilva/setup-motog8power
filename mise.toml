@@ -111,9 +111,9 @@ run = "./scripts/install/install-glance.sh"
 description = "Deploy waxum config to the phone and restart it"
 run = "./scripts/install/install-waxum.sh"
 
-[tasks.ai-memory-build]
-description = "Cross-build ai-memory (memory server for agents) from the submodule"
-run = "./scripts/build/build-ai-memory.sh"
+[tasks.picoclaw-install]
+description = "Deploy PicoClaw Asus SSH access, workspace policy and exec allow-list to the phone"
+run = "./scripts/install/install-picoclaw.sh"
 
 [tasks.ai-memory-install]
 description = "Deploy ai-memory to the phone and start it under process-compose"

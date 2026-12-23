@@ -31,3 +31,9 @@ mailbackup/
 
 # Generated per-client DNS policy (real device IPs/MACs - public repo)
 dns-client-filters.conf
+
+# Local SSH config and key pair for PicoClaw -> Asus (never commit)
+ssh.local/
+
+# Local PicoClaw config snapshot (contains MCP tokens and API keys)
+picoclaw/config.local.json

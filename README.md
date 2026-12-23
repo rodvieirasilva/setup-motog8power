@@ -155,6 +155,46 @@ Caddy runs on the phone on ports **80** and **443**:
 
 Note: AdGuard Home's own DoH server moved to port **8443** so Caddy can own 443.
 
+Every service answers on two address families:
+
+- `<name>.local.arpa`: Caddy on `:80` reverse-proxies to the service; `:443`
+  uses Caddy's internal CA and returns a `302` to `http://<same host><path>`
+  (hostname from the request, never an IP). Both suffixes are resolved by
+  `dns-rewrites.conf` to `MOTOG8POWER_IP`; legacy `home.arpa` / `.local`
+  names remain as aliases.
+- `motog8power.bicolor-goanna.ts.net:<port>`: HTTPS only with the Tailscale
+  certificate (valid for the node name, so each service has its own port,
+  `9443`–`9461`; see the mapping at the top of `caddy/Caddyfile`).
+
+## PicoClaw (AI agent)
+
+PicoClaw and its launcher run on the phone under process-compose (`picoclaw`
+on `127.0.0.1:18790`, `picoclaw-launcher` on `:18800`). The agent's workspace
+policy lives in `picoclaw/AGENT.md` and tells it to offload heavy work
+(downloads, media/OCR, builds, package installs) to the Asus laptop over SSH:
+
+```sh
+ssh asus '<command>'
+```
+
+`scripts/install/install-picoclaw.sh` (`mise run picoclaw-install`):
+
+- installs `ssh.local/{config,id_ed25519,id_ed25519.pub,known_hosts}` for
+  PicoClaw (root) and the Termux user
+- deploys `picoclaw/AGENT.md` to
+  `/data/adb/picoclaw/.picoclaw/workspace/AGENT.md`
+- adds `^ssh asus(\s|$)` to `tools.exec.custom_allow_patterns` in
+  `/data/adb/picoclaw/.picoclaw/config.json` so `ssh asus` commands are not
+  blocked by the generic `ssh ...@` deny pattern
+- restarts PicoClaw and its launcher, then verifies `ssh asus` from the phone
+
+Local SSH files are intentionally gitignored (`ssh.local/`): the key pair,
+client config and an `authorized_keys` copy. A snapshot of the live PicoClaw
+config (contains MCP tokens and API keys) is also gitignored at
+`picoclaw/config.local.json`. On Asus,
+`~/dev/setup-asus/setup-asus.sh` authorizes the public key from its own
+gitignored `ssh.local/id_ed25519.pub`.
+
 ### Server mode
 
 The screen lock was removed (Settings → Security → Screen lock → None) so
@@ -190,37 +230,38 @@ it, `boot-restore` undoes it, `boot-status` shows what is applied.
 
 ## mise tasks
 
-| Task                            | What it does                                        |
-| ------------------------------- | --------------------------------------------------- |
-| `mise run connect`              | Connect over adb, print model/Android version       |
-| `mise run info`                 | Collect device details into `docs/device-info.md`   |
-| `mise run adb-port`             | Pin adb to port 5555 for this boot                  |
-| `mise run adb-port-persist`     | Pin adb to port 5555 on every boot                  |
-| `mise run boot-install`         | Theme the boot visuals (logo, animation, strings)   |
-| `mise run boot-status`          | Show which boot visual customizations are applied   |
-| `mise run boot-restore`         | Restore the stock boot visuals                      |
-| `mise run termux`               | Check Termux boot startup and sshd status           |
-| `mise run ssh`                  | Enable SSH (keys, password, starts at boot)         |
-| `mise run dns-install`          | Install/update AdGuard Home                         |
-| `mise run dns-config`           | Apply DNS upstreams, DNSSEC and rewrites            |
-| `mise run dns-status`           | Check AdGuard Home on the phone                     |
-| `mise run dns-test`             | Test DNS resolution through the phone               |
-| `mise run dhcp-config`          | Sync AdGuard Home DHCP reservations                 |
-| `mise run find-names`           | Discover names for reserved devices                 |
-| `mise run caddy-install`        | Install/update Caddy and deploy the Caddyfile       |
-| `mise run caddy-status`         | Check Caddy on the phone                            |
-| `mise run caddy-test`           | Test `dns.home.arpa` on 80 and 443                  |
-| `mise run health`               | Check services, AdGuard DNS, process-compose, guard |
-| `mise run health-fix`           | Same check, restarting whatever is down             |
-| `mise run health-guard-install` | Install the on-phone watchdog (WhatsApp alerts)     |
-| `mise run waxum-install`        | Deploy waxum config to the phone and restart it     |
-| `mise run router-test`          | Check the DNS the router hands out                  |
-| `mise run up` (alias `u`)       | Update everything and run checks                    |
-| `mise run fmt`                  | Format shell, python, markdown and yaml             |
-| `mise run lint`                 | Lint shell, python, markdown and yaml               |
-| `mise run dupes`                | Find duplicated code (jscpd)                        |
-| `mise run qa`                   | Lint everything and check for duplication           |
-| `mise run gitleaks`             | Scan the repo for secrets                           |
+| Task                            | What it does                                                          |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `mise run connect`              | Connect over adb, print model/Android version                         |
+| `mise run info`                 | Collect device details into `docs/device-info.md`                     |
+| `mise run adb-port`             | Pin adb to port 5555 for this boot                                    |
+| `mise run adb-port-persist`     | Pin adb to port 5555 on every boot                                    |
+| `mise run boot-install`         | Theme the boot visuals (logo, animation, strings)                     |
+| `mise run boot-status`          | Show which boot visual customizations are applied                     |
+| `mise run boot-restore`         | Restore the stock boot visuals                                        |
+| `mise run termux`               | Check Termux boot startup and sshd status                             |
+| `mise run ssh`                  | Enable SSH (keys, password, starts at boot)                           |
+| `mise run dns-install`          | Install/update AdGuard Home                                           |
+| `mise run dns-config`           | Apply DNS upstreams, DNSSEC and rewrites                              |
+| `mise run dns-status`           | Check AdGuard Home on the phone                                       |
+| `mise run dns-test`             | Test DNS resolution through the phone                                 |
+| `mise run dhcp-config`          | Sync AdGuard Home DHCP reservations                                   |
+| `mise run find-names`           | Discover names for reserved devices                                   |
+| `mise run caddy-install`        | Install/update Caddy and deploy the Caddyfile                         |
+| `mise run caddy-status`         | Check Caddy on the phone                                              |
+| `mise run caddy-test`           | Test `dns.home.arpa` on 80 and 443                                    |
+| `mise run health`               | Check services, AdGuard DNS, process-compose, guard                   |
+| `mise run health-fix`           | Same check, restarting whatever is down                               |
+| `mise run health-guard-install` | Install the on-phone watchdog (WhatsApp alerts)                       |
+| `mise run waxum-install`        | Deploy waxum config to the phone and restart it                       |
+| `mise run picoclaw-install`     | Deploy PicoClaw Asus SSH access, workspace policy and exec allow-list |
+| `mise run router-test`          | Check the DNS the router hands out                                    |
+| `mise run up` (alias `u`)       | Update everything and run checks                                      |
+| `mise run fmt`                  | Format shell, python, markdown and yaml                               |
+| `mise run lint`                 | Lint shell, python, markdown and yaml                                 |
+| `mise run dupes`                | Find duplicated code (jscpd)                                          |
+| `mise run qa`                   | Lint everything and check for duplication                             |
+| `mise run gitleaks`             | Scan the repo for secrets                                             |
 
 ## Repo layout
 
@@ -237,6 +278,8 @@ scripts/
 ├── phone/        daemons and helpers that run ON the phone
 └── tools/        python helpers used by the bash scripts
 caddy/Caddyfile     web frontend config (dns.home.arpa -> AdGuard UI)
+picoclaw/            PicoClaw workspace policy (AGENT.md) and ignored local config
+ssh.local/          gitignored SSH client config and keys (PicoClaw -> Asus)
 dns-rewrites.conf   custom DNS records (domain -> answer)
 docs/              setup notes (device info, telegram-mcp, waxum)
 .env.example        template for .env (real values live in .env, gitignored)

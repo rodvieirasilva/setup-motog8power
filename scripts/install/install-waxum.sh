@@ -6,7 +6,7 @@
 # - restarts the service and checks the API port
 #
 # The binary itself is installed and updated by the on-phone updater
-# (scripts/phone/update-all.sh, artifact from imtaqin/waxum CI).
+# (scripts/phone/update-all.sh, artifact from the patched rodvieirasilva/waxum fork CI).
 #
 # Requires: root on the phone.
 

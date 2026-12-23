@@ -154,6 +154,16 @@ processes:
       # otherwise disable file-writing tools such as download_media.
       - TELEGRAM_ALLOWED_ROOTS=/data/adb/telegram-mcp/downloads
       - TELEGRAM_SERVER_ROOTS_ONLY=1
+    readiness_probe:
+      # The MCP endpoint without a bearer token answers 401 - that proves the
+      # HTTP server is up and ready for picoclaw to connect. process-compose's
+      # http_get only accepts success codes below 400, so probe with curl.
+      exec:
+        command: "curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:8765/mcp | grep -qx 401"
+      initial_delay_seconds: 3
+      period_seconds: 5
+      timeout_seconds: 5
+      failure_threshold: 30
     availability:
       restart: always
       backoff_seconds: 5
@@ -233,6 +243,20 @@ processes:
       export SSL_CERT_DIR=/system/etc/security/cacerts;
       exec /data/adb/picoclaw/picoclaw gateway --allow-empty'
     working_dir: /data/adb/picoclaw
+    # Start only after the local services it connects to are ready: MCP
+    # servers (ai-memory, dagu, telegram-mcp, process-compose-webui) and
+    # waxum (WhatsApp bridge).
+    depends_on:
+      ai-memory:
+        condition: process_healthy
+      dagu:
+        condition: process_healthy
+      telegram-mcp:
+        condition: process_healthy
+      process-compose-webui:
+        condition: process_healthy
+      waxum:
+        condition: process_healthy
     readiness_probe:
       http_get:
         host: 127.0.0.1
@@ -254,6 +278,9 @@ processes:
       export SSL_CERT_DIR=/system/etc/security/cacerts;
       exec /data/adb/picoclaw/picoclaw-launcher -no-browser -port 18800'
     working_dir: /data/adb/picoclaw
+    depends_on:
+      picoclaw:
+        condition: process_healthy
     readiness_probe:
       http_get:
         host: 127.0.0.1

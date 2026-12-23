@@ -4,7 +4,7 @@
 # Run from Termux:   ua     (or: updateall)
 # From the host:     adb shell su u0_a278 /data/data/com.termux/files/home/bin/ua
 #
-# Updates: Termux packages, AdGuard Home, Caddy, waxum, telegram-mcp, Dagu, process-compose, Magisk app.
+# Updates: Termux packages, AdGuard Home, Caddy, waxum, ai-memory, telegram-mcp, Dagu, process-compose, Magisk app.
 # Restarts: managed via process-compose.
 #
 # Repo configs (Caddyfile, dns-rewrites.conf, reservations) are applied from
@@ -163,19 +163,19 @@ WAXUM_DIR=/data/adb/waxum
 if asroot "test -f $WAXUM_DIR/.env"; then
 	# Upstream ships no Android release asset: the Android workflow uploads the
 	# NDK build as an artifact, so the newest artifact is the newest build.
-	art="$(curl_gh -fsSL "https://api.github.com/repos/imtaqin/waxum/actions/artifacts?name=waxum-aarch64-linux-android&per_page=1")"
+	art="$(curl_gh -fsSL "https://api.github.com/repos/rodvieirasilva/waxum/actions/artifacts?name=waxum-aarch64-linux-android&per_page=1")"
 	art_sha="$(printf '%s' "$art" | sed -n 's/.*"head_sha": *"\([^"]*\)".*/\1/p' | head -1)"
 	art_url="$(printf '%s' "$art" | sed -n 's/.*"archive_download_url": *"\([^"]*\)".*/\1/p' | head -1)"
 	art_expired="$(printf '%s' "$art" | sed -n 's/.*"expired": *\([a-z]*\).*/\1/p' | head -1)"
-	waxum_tag="$(latest_tag imtaqin/waxum)"
-	if [ -n "$waxum_tag" ] && [ "$art_sha" = "$(curl_gh -fsSL "https://api.github.com/repos/imtaqin/waxum/commits/$waxum_tag" | sed -n 's/.*"sha": *"\([^"]*\)".*/\1/p' | head -1)" ]; then
+	waxum_tag="$(latest_tag rodvieirasilva/waxum)"
+	if [ -n "$waxum_tag" ] && [ "$art_sha" = "$(curl_gh -fsSL "https://api.github.com/repos/rodvieirasilva/waxum/commits/$waxum_tag" | sed -n 's/.*"sha": *"\([^"]*\)".*/\1/p' | head -1)" ]; then
 		waxum_latest="$waxum_tag"
 	elif [ -n "$art_sha" ]; then
 		waxum_latest="main-$(printf '%s' "$art_sha" | cut -c1-7)"
 	fi
 	waxum_cur="$(asroot "cat $WAXUM_DIR/VERSION" 2>/dev/null | head -1)"
 	if [ "$art_expired" = true ]; then
-		warn "waxum artifact expired - rerun the Android workflow in imtaqin/waxum"
+		warn "waxum artifact expired - rerun the Android workflow in rodvieirasilva/waxum"
 	elif [ -n "${waxum_latest:-}" ] && [ "$waxum_cur" != "$waxum_latest" ]; then
 		log "waxum ${waxum_cur:-unknown} -> $waxum_latest"
 		if curl_gh -fL -o "$TMP/waxum.zip" "$art_url" &&
@@ -195,6 +195,43 @@ if asroot "test -f $WAXUM_DIR/.env"; then
 	fi
 else
 	log "waxum not installed - skipping"
+fi
+
+# --- ai-memory -------------------------------------------------------------
+log "checking ai-memory"
+AI_MEMORY_DIR=/data/adb/ai-memory
+if asroot "test -d $AI_MEMORY_DIR"; then
+	am_cur="$(asroot "cat $AI_MEMORY_DIR/VERSION" 2>/dev/null | head -1)"
+	am_latest="$(latest_tag akitaonrails/ai-memory)"
+	am_asset=ai-memory-android-aarch64.tar.gz
+	if [ -n "$am_latest" ] && [ "$am_cur" != "$am_latest" ]; then
+		log "ai-memory ${am_cur:-unknown} -> $am_latest"
+		am_url="$GH/akitaonrails/ai-memory/releases/download/$am_latest"
+		if curl_gh -fL -o "$TMP/$am_asset" "$am_url/$am_asset" &&
+			curl_gh -fsSL -o "$TMP/$am_asset.sha256" "$am_url/$am_asset.sha256"; then
+			am_ok=1
+			if command -v sha256sum >/dev/null 2>&1; then
+				(cd "$TMP" && sha256sum -c "$am_asset.sha256" >/dev/null) || am_ok=0
+			fi
+			if [ "$am_ok" = 1 ] && mkdir -p "$TMP/am" &&
+				tar xzf "$TMP/$am_asset" -C "$TMP/am"; then
+				asroot "$PC_DIR/process-compose process stop ai-memory -p 9001" || asroot "pkill -x ai-memory" || true
+				sleep 1
+				asroot "cp $TMP/am/ai-memory $AI_MEMORY_DIR/ai-memory && chmod 755 $AI_MEMORY_DIR/ai-memory"
+				printf '%s\n' "$am_latest" >"$TMP/am-version"
+				asroot "cp $TMP/am-version $AI_MEMORY_DIR/VERSION"
+				asroot "$PC_DIR/process-compose process start ai-memory -p 9001" || true
+			else
+				warn "ai-memory install failed (checksum or extract)"
+			fi
+		else
+			warn "ai-memory download failed"
+		fi
+	else
+		log "ai-memory up to date (${am_cur:-unknown})"
+	fi
+else
+	log "ai-memory not installed - skipping"
 fi
 
 # --- telegram-mcp ----------------------------------------------------------

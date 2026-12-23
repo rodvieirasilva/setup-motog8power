@@ -7,7 +7,7 @@ binary.
 
 | | |
 | --- | --- |
-| Source | official Android build from [imtaqin/waxum](https://github.com/imtaqin/waxum) CI |
+| Source | Android build from the patched [rodvieirasilva/waxum](https://github.com/rodvieirasilva/waxum) fork CI (adds bridge own-message forwarding) |
 | Update | on the phone: `ua` (or the Glance update button) - `scripts/phone/update-all.sh` |
 | Install | `/data/adb/waxum` on the phone, config from `mise run waxum-install` |
 | Listen | `0.0.0.0:3451` (`WAXUM_PORT` in `.env`) |
