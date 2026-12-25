@@ -44,7 +44,12 @@ if [[ "$CONFIG_ONLY" -eq 0 ]]; then
     rm /data/local/tmp/caddy"
 fi
 
-adb_dev push "$CADDYFILE" /data/local/tmp/Caddyfile >/dev/null
+FUNNEL_PATH="${TAILSCALE_FUNNEL_PATH:-/alexa}"
+FUNNEL_PATH="${FUNNEL_PATH%/}"
+[[ "$FUNNEL_PATH" == /* ]] || die "TAILSCALE_FUNNEL_PATH must start with /: $FUNNEL_PATH"
+sed "s|__TAILSCALE_FUNNEL_PATH__|${FUNNEL_PATH}|g" "$CADDYFILE" >"$TMP/Caddyfile"
+
+adb_dev push "$TMP/Caddyfile" /data/local/tmp/Caddyfile >/dev/null
 adb_dev push "$REPO_ROOT/scripts/phone/tailscale-cert-renew.sh" /data/local/tmp/tailscale-cert-renew.sh >/dev/null
 adb_root "mkdir -p $CADDY_DIR
   cp /data/local/tmp/Caddyfile $CADDY_DIR/Caddyfile

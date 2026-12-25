@@ -79,3 +79,26 @@ Notes:
   (AdGuard Home stays authoritative).
 - SELinux prints a health warning for Tailscale SSH; the regular sshd still
   works fine over the tailnet address.
+
+## Tailscale Funnel (public HTTPS on :443)
+
+Tailscale Funnel exposes a single path on port `443` to the public internet
+(used for Alexa Custom Skill webhooks like `rj-home-skill`) without opening
+router ports or running an extra daemon:
+
+- Served directly by `tailscaled` (already under `process-compose`) and
+  persisted in `/data/adb/tailscale/tailscaled.state`.
+- Tailscale Funnel proxies `/alexa` to Caddy's loopback forwarder
+  (`http://127.0.0.1:18787/alexa`), which enforces `(alexa_public)` (only
+  `POST /alexa` ≤ 64 KB and `GET`/`HEAD /alexa/stream/*`; everything else `404`)
+  before forwarding to `rj-home-skill` on Asus (`192.168.15.8:8787`, Wi-Fi
+  fallback `192.168.15.16:8787`).
+- Caddy binds `:443` only on `192.168.15.188` and `127.0.0.1` (`(lan_bind)` in
+  `caddy/Caddyfile`), leaving `tailscale0:443` free for `tailscaled`.
+- On LAN, AdGuard rewrites `motog8power.bicolor-goanna.ts.net` to
+  `192.168.15.188`, so Echo devices hitting `/alexa/*` stream over local Wi-Fi
+  through Caddy (with the valid Tailscale cert) instead of hairpinning through
+  Funnel.
+- Configure with `mise run funnel-config` (or `--reset` to turn off) and check
+  with `mise run funnel-status`.
+- All other Tailscale ports (`9443`–`9462`) stay private to the tailnet.

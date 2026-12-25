@@ -39,6 +39,14 @@ run = "./scripts/install/install-updater.sh"
 description = "Install/update Tailscale on the phone and connect it"
 run = "./scripts/install/install-tailscale.sh"
 
+[tasks.funnel-config]
+description = "Configure Tailscale Funnel (/alexa -> Caddy loopback -> Asus 192.168.15.8:8787)"
+run = "./scripts/configure/configure-funnel.sh"
+
+[tasks.funnel-status]
+description = "Check Tailscale Funnel status and port 443 listeners on the phone"
+run = "./scripts/check/check-funnel.sh"
+
 [tasks.wait]
 description = "Wait for the phone after a reboot (network, adb, ssh, dns, web, mail)"
 run = "./scripts/ops/wait-for-phone.sh"

@@ -248,6 +248,8 @@ it, `boot-restore` undoes it, `boot-status` shows what is applied.
 | `mise run caddy-install`        | Install/update Caddy and deploy the Caddyfile                         |
 | `mise run caddy-status`         | Check Caddy on the phone                                              |
 | `mise run caddy-test`           | Test `dns.home.arpa` on 80 and 443                                    |
+| `mise run funnel-config`        | Configure Tailscale Funnel (`/alexa` -> `rj-home-skill`)              |
+| `mise run funnel-status`        | Check Tailscale Funnel status and port 443 listeners                  |
 | `mise run health`               | Check services, AdGuard DNS, process-compose, guard                   |
 | `mise run health-fix`           | Same check, restarting whatever is down                               |
 | `mise run health-guard-install` | Install the on-phone watchdog (WhatsApp alerts)                       |

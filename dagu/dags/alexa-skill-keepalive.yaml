@@ -1,0 +1,17 @@
+# Keep the RJ Home Alexa Custom Skill healthy and enabled in development stage.
+# Runs hourly from Dagu on motog8power by offloading the heavy ask-cli SMAPI
+# check, optional re-enablement, and Amazon Cloud -> Funnel -> asus probe over
+# SSH to asus (keeping the phone lightweight). Failures alert via WhatsApp.
+
+schedule: "5 * * * *"
+max_active_runs: 1
+timeout_sec: 90
+steps:
+  - name: keepalive-on-asus
+    run: >-
+      /data/data/com.termux/files/usr/bin/ssh
+      -F /data/adb/picoclaw/.ssh/config
+      -o BatchMode=yes
+      -o ConnectTimeout=10
+      asus
+      '~/dev/rj-home-skill/scripts/keepalive-alexa-skill.sh'

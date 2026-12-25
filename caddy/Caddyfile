@@ -17,7 +17,15 @@
 #        9447 processes  9448 telegram   9449 waxum      9450 memory
 #        9451 pico       9452 glance     9453 status     9454 hermes
 #        9455 waha       9456 caddy      9457 proxy      9458 mymessages
-#        9459 svcs.nas   9460 dragonboard 9461 iptv
+#        9459 svcs.nas   9460 dragonboard 9461 iptv       9462 alexa
+#
+#   3. Tailscale Funnel (public internet -> port 443 on tailscale0 only)
+#      All :443 Caddy sites import (lan_bind) so Caddy binds only
+#      192.168.15.188:443 and 127.0.0.1:443, leaving 100.89.16.69:443 free for
+#      tailscaled's Funnel (/alexa -> Caddy loopback 127.0.0.1:18787 -> Asus
+#      192.168.15.8:8787). On LAN, AdGuard resolves
+#      motog8power.bicolor-goanna.ts.net to 192.168.15.188 so Echo devices
+#      stream /alexa/* over local Wi-Fi.
 {
 	admin 127.0.0.1:2019 {
 		origins caddy.home.arpa motog8power.bicolor-goanna.ts.net 127.0.0.1:2019
@@ -150,6 +158,108 @@
 	}
 }
 
+(alexa) {
+	# rj-home-skill runs on Asus (wired 192.168.15.8, Wi-Fi fallback 192.168.15.16).
+	reverse_proxy 192.168.15.8:8787 192.168.15.16:8787 {
+		lb_policy first
+		fail_duration 10s
+		flush_interval -1
+	}
+}
+
+# Hardened public surface behind Tailscale Funnel (:18787).
+# Tailscale Funnel mounts TAILSCALE_FUNNEL_PATH -> http://127.0.0.1:18787/alexa,
+# rewriting /alexa-<guid> -> /alexa and /alexa-<guid>/alexa/stream/<tok> ->
+# /alexa/alexa/stream/<tok> (from rj-home-skill PUBLIC_BASE_URL).
+(alexa_funnel) {
+	@alexa_webhook {
+		method POST
+		path /alexa /alexa/
+	}
+	handle @alexa_webhook {
+		request_body {
+			max_size 64KB
+		}
+		import alexa
+	}
+
+	@alexa_stream_prefixed {
+		method GET HEAD
+		path /alexa/alexa/stream/*
+	}
+	handle @alexa_stream_prefixed {
+		request_body {
+			max_size 4KB
+		}
+		uri strip_prefix /alexa
+		import alexa
+	}
+
+	@alexa_stream {
+		method GET HEAD
+		path /alexa/stream/*
+	}
+	handle @alexa_stream {
+		request_body {
+			max_size 4KB
+		}
+		import alexa
+	}
+
+	handle {
+		respond "not found" 404
+	}
+}
+
+# Hardened LAN mirror on :443 for motog8power.bicolor-goanna.ts.net (Echo on
+# home Wi-Fi hits the full external path __TAILSCALE_FUNNEL_PATH__ directly).
+# __TAILSCALE_FUNNEL_PATH__ is substituted from .env by scripts/install/install-caddy.sh.
+(alexa_lan_ts) {
+	@alexa_webhook {
+		method POST
+		path __TAILSCALE_FUNNEL_PATH__ __TAILSCALE_FUNNEL_PATH__/
+	}
+	handle @alexa_webhook {
+		request_body {
+			max_size 64KB
+		}
+		rewrite * /alexa
+		import alexa
+	}
+
+	@alexa_stream_prefixed {
+		method GET HEAD
+		path __TAILSCALE_FUNNEL_PATH__/alexa/stream/*
+	}
+	handle @alexa_stream_prefixed {
+		request_body {
+			max_size 4KB
+		}
+		uri strip_prefix __TAILSCALE_FUNNEL_PATH__
+		import alexa
+	}
+
+	@alexa_stream {
+		method GET HEAD
+		path __TAILSCALE_FUNNEL_PATH__/stream/*
+	}
+	handle @alexa_stream {
+		request_body {
+			max_size 4KB
+		}
+		uri replace __TAILSCALE_FUNNEL_PATH__ /alexa 1
+		import alexa
+	}
+
+	handle {
+		respond "not found" 404
+	}
+}
+
+(lan_bind) {
+	bind 192.168.15.188 127.0.0.1
+}
+
 (glance) {
 	reverse_proxy 127.0.0.1:8085
 }
@@ -177,10 +287,22 @@
 # Public certificate from Tailscale (renewed by Dagu -
 # dagu/dags/tailscale-cert.yaml). HTTPS only.
 
-# 443 is an explicit dead end instead of Caddy's empty 200.
+# Loopback forwarder so Tailscale Funnel (which only proxies to localhost on
+# the phone) reaches rj-home-skill on Asus (192.168.15.8:8787). Uses 18787 on
+# 127.0.0.1 because app.tiviate binds 192.168.15.188:8787 on the phone.
+http://:18787 {
+	bind 127.0.0.1
+	import alexa_funnel
+}
+
+# 443 on LAN (192.168.15.188 / 127.0.0.1) mirrors Tailscale Funnel's
+# TAILSCALE_FUNNEL_PATH mount so local Echo devices hit rj-home-skill directly
+# over Wi-Fi with the valid Tailscale cert, while everything else returns 404.
+# tailscale0:443 is left unbound for tailscaled's Funnel.
 https://motog8power.bicolor-goanna.ts.net {
+	import lan_bind
 	import tailscale_cert
-	respond "not found" 404
+	import alexa_lan_ts
 }
 
 https://motog8power.bicolor-goanna.ts.net:9443 {
@@ -278,9 +400,15 @@ https://motog8power.bicolor-goanna.ts.net:9461 {
 	import iptv
 }
 
+https://motog8power.bicolor-goanna.ts.net:9462 {
+	import tailscale_cert
+	import alexa
+}
+
 # --- LAN: *.home.arpa (RFC 8375) and *.local ---------------------------------
 
 dns.home.arpa {
+	import lan_bind
 	tls internal
 	import dns_ui
 }
@@ -290,6 +418,7 @@ http://dns.home.arpa {
 }
 
 caddy.home.arpa {
+	import lan_bind
 	tls internal
 	import caddy_admin
 }
@@ -299,6 +428,7 @@ http://caddy.home.arpa {
 }
 
 jobs.home.arpa, dagu.home.arpa {
+	import lan_bind
 	tls internal
 	import dagu
 }
@@ -308,6 +438,7 @@ http://jobs.home.arpa, http://dagu.home.arpa {
 }
 
 process.home.arpa, process.local, process-compose.home.arpa, process-compose.local, services.motog8power.home.arpa, services.motog8power.local, svcs.motog8power.home.arpa, svcs.motog8power.local, svcs.mg8.home.arpa, svcs.mg8.local, svcs.lab.home.arpa, svcs.lab.local {
+	import lan_bind
 	tls internal
 	import process_local
 }
@@ -317,6 +448,7 @@ http://process.home.arpa, http://process.local, http://process-compose.home.arpa
 }
 
 processes.home.arpa, processes.local, pc-webui.home.arpa, pc-webui.local, webui.home.arpa, webui.local {
+	import lan_bind
 	tls internal
 	import processes_ui
 }
@@ -326,6 +458,7 @@ http://processes.home.arpa, http://processes.local, http://pc-webui.home.arpa, h
 }
 
 svcs.nas.home.arpa, svcs.nas.local, process.nas.home.arpa, process.nas.local {
+	import lan_bind
 	tls internal
 	import process_nas
 }
@@ -335,6 +468,7 @@ http://svcs.nas.home.arpa, http://svcs.nas.local, http://process.nas.home.arpa, 
 }
 
 svcs.dragonboard.home.arpa, svcs.dragonboard.local, process.dragonboard.home.arpa, process.dragonboard.local {
+	import lan_bind
 	tls internal
 	import process_dragonboard
 }
@@ -344,6 +478,7 @@ http://svcs.dragonboard.home.arpa, http://svcs.dragonboard.local, http://process
 }
 
 proxy.home.arpa {
+	import lan_bind
 	tls internal
 	import proxy_main
 }
@@ -353,6 +488,7 @@ http://proxy.home.arpa {
 }
 
 waha.home.arpa {
+	import lan_bind
 	tls internal
 	import waha
 }
@@ -362,6 +498,7 @@ http://waha.home.arpa {
 }
 
 telegram.home.arpa {
+	import lan_bind
 	tls internal
 	import telegram
 }
@@ -371,6 +508,7 @@ http://telegram.home.arpa {
 }
 
 mymessages.home.arpa, mymessages.local, msg.home.arpa, msg.local {
+	import lan_bind
 	tls internal
 	import mymessages
 }
@@ -380,6 +518,7 @@ http://mymessages.home.arpa, http://mymessages.local, http://msg.home.arpa, http
 }
 
 waxum.home.arpa {
+	import lan_bind
 	tls internal
 	import waxum
 }
@@ -389,6 +528,7 @@ http://waxum.home.arpa {
 }
 
 vault.home.arpa, vault.local {
+	import lan_bind
 	tls internal
 	import vault
 }
@@ -398,6 +538,7 @@ http://vault.home.arpa, http://vault.local {
 }
 
 hermes.home.arpa {
+	import lan_bind
 	tls internal
 	import hermes
 }
@@ -407,6 +548,7 @@ http://hermes.home.arpa {
 }
 
 pico.home.arpa {
+	import lan_bind
 	tls internal
 	import pico
 }
@@ -416,6 +558,7 @@ http://pico.home.arpa {
 }
 
 memory.home.arpa, memory.local {
+	import lan_bind
 	tls internal
 	import memory
 }
@@ -425,6 +568,7 @@ http://memory.home.arpa, http://memory.local {
 }
 
 iptv.home.arpa, iptv.local, tv.home.arpa, tv.local, smooth-iptv.home.arpa, smooth-iptv.local, smooth.home.arpa, smooth.local {
+	import lan_bind
 	tls internal
 	import iptv
 }
@@ -433,7 +577,18 @@ http://iptv.home.arpa, http://iptv.local, http://tv.home.arpa, http://tv.local, 
 	import iptv
 }
 
+alexa.home.arpa, alexa.local, skill.home.arpa, skill.local {
+	import lan_bind
+	tls internal
+	import alexa
+}
+
+http://alexa.home.arpa, http://alexa.local, http://skill.home.arpa, http://skill.local {
+	import alexa
+}
+
 home.arpa, motog8power.home.arpa, local.home.arpa, lab.home.arpa, rj.home.lab {
+	import lan_bind
 	tls internal
 	import home
 }
