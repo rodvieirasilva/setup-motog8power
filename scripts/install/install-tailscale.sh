@@ -16,6 +16,7 @@ connect
 TS_DIR=/data/adb/tailscale
 TS="$TS_DIR/tailscale --socket=$TS_DIR/tailscaled.sock"
 HOSTNAME="${TAILSCALE_HOSTNAME:-motog8power}"
+ROUTES="${TAILSCALE_ADVERTISE_ROUTES:-192.168.15.0/24}"
 AUTHKEY="${TAILSCALE_AUTH_KEY:-${TAILSCALE_AUTHKEY:-}}"
 
 TMP="$(mktemp -d)"
@@ -77,15 +78,18 @@ sleep 3
 if [[ -n "$AUTHKEY" ]]; then
 	log "connecting to the tailnet"
 	# --accept-dns=false keeps our own AdGuard DNS setup intact
-	if ! adb_root "$TS up --auth-key=$AUTHKEY --hostname=$HOSTNAME --accept-dns=false --ssh"; then
+	if ! adb_root "$TS up --auth-key=$AUTHKEY --hostname=$HOSTNAME --accept-dns=false --advertise-routes=$ROUTES --ssh"; then
 		warn "tailscale up failed - the auth key may be expired or single-use"
 		log "log in interactively with the URL from:"
 		log "  adb shell su -c \"$TS status\""
 	fi
+	# Static binary in /data/adb/tailscale cannot self-update cleanly on Android.
+	adb_root "$TS set --auto-update=false" || true
 	adb_root "$TS status" | head -5
 else
+	adb_root "$TS set --auto-update=false" || true
 	log "daemon running but not logged in. Then run:"
 	log "  TAILSCALE_AUTHKEY=<key> mise run tailscale"
 	log "or get the login URL with:"
-	log "  adb shell su -c \"$TS up --hostname=$HOSTNAME --accept-dns=false\""
+	log "  adb shell su -c \"$TS up --hostname=$HOSTNAME --accept-dns=false --advertise-routes=$ROUTES\""
 fi

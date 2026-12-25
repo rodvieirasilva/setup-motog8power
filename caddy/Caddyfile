@@ -3,12 +3,11 @@
 #
 # Two address families for every service:
 #
-#   1. <name>.local.arpa (HTTP only)
-#      - :80  reverse proxies to the service on the phone (or the upstream it
-#              proxies to)
-#      - :443 redirects (302) to http://<name>.local.arpa<uri> using the
-#              request host - never an IP. local.arpa will never have a public
-#              certificate, so HTTPS is a dead end that bounces back to HTTP.
+#   1. <name>.home.arpa (RFC 8375, with legacy .local aliases)
+#      - :80  plain HTTP reverse proxy
+#      - :443 HTTPS using Caddy's internal CA (install the root CA from
+#             /data/adb/caddy/data/caddy/pki/authorities/local/root.crt on
+#             clients that should trust it)
 #
 #   2. motog8power.bicolor-goanna.ts.net:<port> (HTTPS only)
 #      The Tailscale certificate is valid for the node name only, so every
@@ -19,15 +18,9 @@
 #        9451 pico       9452 glance     9453 status     9454 hermes
 #        9455 waha       9456 caddy      9457 proxy      9458 mymessages
 #        9459 svcs.nas   9460 dragonboard 9461 iptv
-#
-# The old home.arpa / .local names are kept as aliases so existing links and
-# service configs keep working. Their HTTPS listeners still use Caddy's
-# internal CA (install the root CA from
-# /data/adb/caddy/data/caddy/pki/authorities/local/root.crt on clients that
-# should trust it).
 {
 	admin 127.0.0.1:2019 {
-		origins caddy.local.arpa caddy.home.arpa motog8power.bicolor-goanna.ts.net 127.0.0.1:2019
+		origins caddy.home.arpa motog8power.bicolor-goanna.ts.net 127.0.0.1:2019
 	}
 	http_port 80
 	https_port 443
@@ -66,7 +59,7 @@
 	}
 	@tui path /tui /tui/*
 	handle @tui {
-		redir http://processes.local.arpa 302
+		redir http://processes.home.arpa 302
 	}
 	handle {
 		reverse_proxy 127.0.0.1:9001
@@ -82,7 +75,7 @@
 	}
 	@tui path /tui /tui/*
 	handle @tui {
-		redir http://processes.local.arpa 302
+		redir http://processes.home.arpa 302
 	}
 	handle {
 		reverse_proxy 192.168.15.18:9001
@@ -98,7 +91,7 @@
 	}
 	@tui path /tui /tui/*
 	handle @tui {
-		redir http://processes.local.arpa 302
+		redir http://processes.home.arpa 302
 	}
 	handle {
 		reverse_proxy 192.168.15.96:9001
@@ -176,103 +169,11 @@
 	}
 }
 
-(local_arpa_https) {
-	tls internal
-	redir http://{host}{uri} 302
-}
-
 (tailscale_cert) {
 	tls /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.crt /data/adb/caddy/certs/motog8power.bicolor-goanna.ts.net.key
 }
 
-# --- canonical: *.local.arpa -------------------------------------------------
-# Every name answers on :80 (proxy) and :443 (redirect to plain http).
-
-https://dns.local.arpa, https://caddy.local.arpa, https://jobs.local.arpa, https://dagu.local.arpa, https://process.local.arpa, https://process-compose.local.arpa, https://svcs.local.arpa, https://services.local.arpa, https://processes.local.arpa, https://pc-webui.local.arpa, https://webui.local.arpa, https://svcs.nas.local.arpa, https://process.nas.local.arpa, https://svcs.dragonboard.local.arpa, https://process.dragonboard.local.arpa, https://proxy.local.arpa, https://waha.local.arpa, https://telegram.local.arpa, https://mymessages.local.arpa, https://msg.local.arpa, https://waxum.local.arpa, https://vault.local.arpa, https://hermes.local.arpa, https://pico.local.arpa, https://memory.local.arpa, https://iptv.local.arpa, https://tv.local.arpa, https://smooth-iptv.local.arpa, https://smooth.local.arpa, https://local.arpa, https://motog8power.local.arpa, https://home.local.arpa, https://lab.local.arpa, https://rj.local.arpa, https://glance.local.arpa, https://status.local.arpa {
-	import local_arpa_https
-}
-
-http://dns.local.arpa {
-	import dns_ui
-}
-
-http://caddy.local.arpa {
-	import caddy_admin
-}
-
-http://jobs.local.arpa, http://dagu.local.arpa {
-	import dagu
-}
-
-http://process.local.arpa, http://process-compose.local.arpa, http://svcs.local.arpa, http://services.local.arpa {
-	import process_local
-}
-
-http://processes.local.arpa, http://pc-webui.local.arpa, http://webui.local.arpa {
-	import processes_ui
-}
-
-http://svcs.nas.local.arpa, http://process.nas.local.arpa {
-	import process_nas
-}
-
-http://svcs.dragonboard.local.arpa, http://process.dragonboard.local.arpa {
-	import process_dragonboard
-}
-
-http://proxy.local.arpa {
-	import proxy_main
-}
-
-http://waha.local.arpa {
-	import waha
-}
-
-http://telegram.local.arpa {
-	import telegram
-}
-
-http://mymessages.local.arpa, http://msg.local.arpa {
-	import mymessages
-}
-
-http://waxum.local.arpa {
-	import waxum
-}
-
-http://vault.local.arpa {
-	import vault
-}
-
-http://hermes.local.arpa {
-	import hermes
-}
-
-http://pico.local.arpa {
-	import pico
-}
-
-http://memory.local.arpa {
-	import memory
-}
-
-http://iptv.local.arpa, http://tv.local.arpa, http://smooth-iptv.local.arpa, http://smooth.local.arpa {
-	import iptv
-}
-
-http://local.arpa, http://motog8power.local.arpa, http://home.local.arpa, http://lab.local.arpa, http://rj.local.arpa {
-	import home
-}
-
-http://glance.local.arpa {
-	import glance
-}
-
-http://status.local.arpa {
-	import status
-}
-
-# --- canonical: motog8power.bicolor-goanna.ts.net:<port> ---------------------
+# --- motog8power.bicolor-goanna.ts.net:<port> --------------------------------
 # Public certificate from Tailscale (renewed by Dagu -
 # dagu/dags/tailscale-cert.yaml). HTTPS only.
 
@@ -377,9 +278,7 @@ https://motog8power.bicolor-goanna.ts.net:9461 {
 	import iptv
 }
 
-# --- legacy aliases: *.home.arpa and *.local ---------------------------------
-# Kept so existing bookmarks and service configs (Glance, Dagu, waxum,
-# vaultwarden, ...) continue to resolve and reach the same backends.
+# --- LAN: *.home.arpa (RFC 8375) and *.local ---------------------------------
 
 dns.home.arpa {
 	tls internal

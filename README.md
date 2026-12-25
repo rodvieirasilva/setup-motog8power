@@ -157,11 +157,9 @@ Note: AdGuard Home's own DoH server moved to port **8443** so Caddy can own 443.
 
 Every service answers on two address families:
 
-- `<name>.local.arpa`: Caddy on `:80` reverse-proxies to the service; `:443`
-  uses Caddy's internal CA and returns a `302` to `http://<same host><path>`
-  (hostname from the request, never an IP). Both suffixes are resolved by
-  `dns-rewrites.conf` to `MOTOG8POWER_IP`; legacy `home.arpa` / `.local`
-  names remain as aliases.
+- `<name>.home.arpa` (RFC 8375, with legacy `.local` aliases): served by
+  Caddy on `:80` (HTTP) and `:443` (HTTPS with Caddy's internal CA) and
+  resolved by `dns-rewrites.conf` to `MOTOG8POWER_IP`.
 - `motog8power.bicolor-goanna.ts.net:<port>`: HTTPS only with the Tailscale
   certificate (valid for the node name, so each service has its own port,
   `9443`–`9461`; see the mapping at the top of `caddy/Caddyfile`).
