@@ -16,16 +16,32 @@ router port. Free tier, no domain needed.
 
 ## Android routing fix
 
-Android keeps the default route in a per-network table, and sockets without a
-fwmark (like tailscaled's) do not see it - the daemon fails with
-`connect: network is unreachable`. The fix is an extra routing rule:
+Android keeps the default route in a per-network table (`wlan0`) instead of
+`main`. Tailscale adds policy rules at priorities `5210`–`5250` for its own
+marked underlay sockets (`fwmark 0x80000/0xff0000` → `main` → `default` →
+`unreachable`) and `5270` for Tailscale peer traffic (`lookup 52`), while
+Android's own default fallback at `22000` only matches `iif lo`.
+
+Without extra rules, `tailscaled` fails with `connect: network is unreachable`
+at `5250`, and forwarded subnet-router packets from `tailscale0` hit `32000:
+unreachable`. Putting an unconditional `lookup wlan0` before `5270` would
+shadow `table 52` and break all IPv4 Tailscale traffic, so two targeted rules
+are used instead:
 
 ```sh
-ip rule add pref 51 from all lookup wlan0
+ip rule add pref 5240 from all fwmark 0x80000/0xff0000 lookup wlan0
+ip rule add pref 5280 iif tailscale0 lookup wlan0
 ```
 
-The boot script re-adds it on every boot (idempotent). Remove it with
-`ip rule del pref 51` if you ever need to.
+- `5240` routes `tailscaled`'s marked underlay traffic via `wlan0` right before
+  `5250: unreachable`, leaving `5270: lookup 52` intact.
+- `5280` routes packets forwarded from `tailscale0` (subnet router) via `wlan0`
+  after `5270: lookup 52`.
+
+The `tailscaled` entry in `process-compose/process-compose.yaml` (and the
+fallback boot script in `scripts/install/install-tailscale.sh`) ensures both
+rules on start (idempotent). Remove them with `ip rule del pref 5240` and
+`ip rule del pref 5280` if you ever need to.
 
 ## Login
 

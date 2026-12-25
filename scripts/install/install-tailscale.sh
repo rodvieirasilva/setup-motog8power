@@ -44,7 +44,9 @@ else
 #!/system/bin/sh
 # Start tailscaled (installed by setup-motog8power)
 sleep 8
-ip rule show | grep -q 'pref 51' || ip rule add pref 51 from all lookup wlan0
+ip rule del pref 51 2>/dev/null || true
+ip rule show | grep -q '^5240:' || ip rule add pref 5240 from all fwmark 0x80000/0xff0000 lookup wlan0
+ip rule show | grep -q '^5280:' || ip rule add pref 5280 iif tailscale0 lookup wlan0
 $TS_DIR/tailscaled --tun=tailscale0 \\
   --state=$TS_DIR/tailscaled.state \\
   --socket=$TS_DIR/tailscaled.sock \\
@@ -53,10 +55,15 @@ EOF
 fi
 log "installed $TS_DIR (supervised by process-compose)"
 
-# Android keeps the default route in a per-network table; unmarked sockets
-# (like tailscaled's) need an explicit rule to reach it. Idempotent.
-adb_root "ip rule show | grep -q 'pref 51' || ip rule add pref 51 from all lookup wlan0" ||
-	warn "could not add the routing rule"
+# Android keeps the default route in a per-network table (wlan0), not main:
+# - pref 5240 lets tailscaled's marked underlay sockets reach wlan0 before
+#   Tailscale's 5250 unreachable rule without shadowing table 52 at 5270.
+# - pref 5280 lets subnet-router packets forwarded from tailscale0 reach wlan0
+#   after table 52 (Android's 22000 rule only matches iif lo).
+adb_root "ip rule del pref 51 2>/dev/null || true
+  ip rule show | grep -q ^5240: || ip rule add pref 5240 from all fwmark 0x80000/0xff0000 lookup wlan0
+  ip rule show | grep -q ^5280: || ip rule add pref 5280 iif tailscale0 lookup wlan0" ||
+	warn "could not add the routing rules"
 
 if pc_running; then
 	pc_restart tailscaled || true

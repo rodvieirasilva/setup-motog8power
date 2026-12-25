@@ -70,9 +70,11 @@ processes:
 
   tailscaled:
     command: >-
-      /system/bin/sh -c 'for _ in $(seq 1 30); do
-      ip rule show 2>/dev/null | grep -q "pref 51" && break;
-      ip rule add pref 51 from all lookup wlan0 2>/dev/null;
+      /system/bin/sh -c 'ip rule del pref 51 2>/dev/null || true;
+      for _ in $(seq 1 30); do
+      ip rule show 2>/dev/null | grep -q "^5240:" || ip rule add pref 5240 from all fwmark 0x80000/0xff0000 lookup wlan0 2>/dev/null;
+      ip rule show 2>/dev/null | grep -q "^5280:" || ip rule add pref 5280 iif tailscale0 lookup wlan0 2>/dev/null;
+      ip rule show 2>/dev/null | grep -q "^5240:" && ip rule show 2>/dev/null | grep -q "^5280:" && break;
       sleep 2;
       done;
       exec /data/adb/tailscale/tailscaled --tun=tailscale0 --state=/data/adb/tailscale/tailscaled.state --socket=/data/adb/tailscale/tailscaled.sock --port=41641'
