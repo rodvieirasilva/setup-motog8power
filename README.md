@@ -162,7 +162,7 @@ Every service answers on two address families:
   resolved by `dns-rewrites.conf` to `MOTOG8POWER_IP`.
 - `motog8power.bicolor-goanna.ts.net:<port>`: HTTPS only with the Tailscale
   certificate (valid for the node name, so each service has its own port,
-  `9443`–`9461`; see the mapping at the top of `caddy/Caddyfile`).
+  `9443`–`9463`; see the mapping at the top of `caddy/Caddyfile`).
 
 ## PicoClaw (AI agent)
 

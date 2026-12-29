@@ -18,6 +18,7 @@
 #        9451 pico       9452 glance     9453 status     9454 hermes
 #        9455 waha       9456 caddy      9457 proxy      9458 mymessages
 #        9459 svcs.nas   9460 dragonboard 9461 iptv       9462 alexa
+#        9463 tiviate
 #
 #   3. Tailscale Funnel (public internet -> port 443 on tailscale0 only)
 #      All :443 Caddy sites import (lan_bind) so Caddy binds only
@@ -164,6 +165,14 @@
 		lb_policy first
 		fail_duration 10s
 		flush_interval -1
+	}
+}
+
+(tiviate) {
+	# Tiviate Skill REST API on Mi Box 4 (Wi-Fi 192.168.15.211, USB hub fallback 192.168.15.201).
+	reverse_proxy 192.168.15.211:8787 192.168.15.201:8787 {
+		lb_policy first
+		fail_duration 10s
 	}
 }
 
@@ -405,6 +414,11 @@ https://motog8power.bicolor-goanna.ts.net:9462 {
 	import alexa
 }
 
+https://motog8power.bicolor-goanna.ts.net:9463 {
+	import tailscale_cert
+	import tiviate
+}
+
 # --- LAN: *.home.arpa (RFC 8375) and *.local ---------------------------------
 
 dns.home.arpa {
@@ -585,6 +599,16 @@ alexa.home.arpa, alexa.local, skill.home.arpa, skill.local {
 
 http://alexa.home.arpa, http://alexa.local, http://skill.home.arpa, http://skill.local {
 	import alexa
+}
+
+tiviate.home.arpa, tiviate.local {
+	import lan_bind
+	tls internal
+	import tiviate
+}
+
+http://tiviate.home.arpa, http://tiviate.local {
+	import tiviate
 }
 
 home.arpa, motog8power.home.arpa, local.home.arpa, lab.home.arpa, rj.home.lab {

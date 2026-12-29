@@ -243,6 +243,7 @@ processes:
     command: >-
       /system/bin/sh -c 'export HOME=/data/adb/picoclaw;
       export SSL_CERT_DIR=/system/etc/security/cacerts;
+      [ -f /data/adb/picoclaw/.env ] && { set -a; . /data/adb/picoclaw/.env; set +a; };
       exec /data/adb/picoclaw/picoclaw gateway --allow-empty'
     working_dir: /data/adb/picoclaw
     # Start only after the local services it connects to are ready: MCP
