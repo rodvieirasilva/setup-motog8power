@@ -37,6 +37,12 @@ PC_SCRIPT=/data/adb/service.d/80-process-compose.sh
 CURL="$PREFIX/bin/curl"
 PY="$PREFIX/bin/python3"
 PC_LOG=/data/adb/process-compose/logs/process-compose.log
+# Android sets disable_ipv6=1 on wlan0 when static IPv4 is configured; keep
+# IPv6 enabled with a deterministic link-local address (and optional ULA) so
+# AdGuard Home can serve LAN IPv6 DNS reliably across reboots and Wi-Fi drops.
+WLAN_IFACE="${HEALTH_WLAN_IFACE:-wlan0}"
+WLAN_IPV6_LL="${HEALTH_WLAN_IPV6_LL:-fe80::188/64}"
+WLAN_IPV6_ULA="${HEALTH_WLAN_IPV6_ULA:-}"
 
 mkdir -p "$DIR" "$SPOOL"
 echo "$$" >"$PIDFILE"
@@ -194,10 +200,32 @@ restart_proc() {
 	[ -x "$CURL" ] && $CURL -s --max-time 5 -X POST "$API/process/restart/$1" >/dev/null 2>&1
 }
 
+# --- IPv6 on wlan0 ----------------------------------------------------------
+ensure_ipv6_addr() {
+	[ -n "$1" ] || return 0
+	bare="${1%%/*}"
+	if ! ip -6 addr show dev "$WLAN_IFACE" 2>/dev/null | grep -Fq "inet6 $bare/"; then
+		ip -6 addr replace "$1" dev "$WLAN_IFACE" 2>/dev/null &&
+			log "assigned $1 to $WLAN_IFACE"
+	fi
+}
+
+ensure_wlan_ipv6() {
+	sys_dis="/proc/sys/net/ipv6/conf/$WLAN_IFACE/disable_ipv6"
+	[ -w "$sys_dis" ] || return 0
+	if [ "$(cat "$sys_dis" 2>/dev/null)" != "0" ]; then
+		echo 0 >"$sys_dis" 2>/dev/null && log "IPv6 re-enabled on $WLAN_IFACE (disable_ipv6=0)"
+	fi
+	ensure_ipv6_addr "$WLAN_IPV6_LL"
+	ensure_ipv6_addr "$WLAN_IPV6_ULA"
+}
+
 # --- main loop --------------------------------------------------------------
 log "started (interval=${INTERVAL}s critical='$CRITICAL')"
 
 while :; do
+	ensure_wlan_ipv6
+
 	pc=-1
 	pc_probe
 	case $? in

@@ -21,13 +21,17 @@ for arg in "$@"; do
 	esac
 done
 
-# Upstream resolvers (DoH, validated with DNSSEC)
+# Upstream resolvers (DoH, validated with DNSSEC).
+# Disable LAN rate limiting (default 20 req/s per /24 drops bursty LAN clients
+# and triggers DNS failover timeouts). AdGuard Home's default bind_hosts
+# [0.0.0.0] already binds dual-stack *:53 (IPv4 + IPv6) on Linux/Android.
 UPSTREAMS='["https://cloudflare-dns.com/dns-query","https://dns.google/dns-query"]'
 BOOTSTRAP='["9.9.9.9","1.1.1.1","149.112.112.112"]'
 
-log "configuring upstreams"
-agh_api POST dns_config "{\"upstream_dns\":$UPSTREAMS,\"bootstrap_dns\":$BOOTSTRAP,\"upstream_mode\":\"parallel\",\"dnssec_enabled\":true}" >/dev/null
+log "configuring upstreams and rate limit"
+agh_api POST dns_config "{\"upstream_dns\":$UPSTREAMS,\"bootstrap_dns\":$BOOTSTRAP,\"upstream_mode\":\"parallel\",\"dnssec_enabled\":true,\"ratelimit\":0}" >/dev/null
 log "upstreams: $(agh_api GET dns_info | grep -o '"upstream_dns":\[[^]]*\]')"
+log "ratelimit: $(agh_api GET dns_info | grep -o '"ratelimit":[0-9]*')"
 
 log "syncing custom records from $REPO_ROOT/dns-rewrites.conf"
 REWRITE_ARGS=(
