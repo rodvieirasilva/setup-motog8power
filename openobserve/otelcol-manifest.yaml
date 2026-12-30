@@ -1,0 +1,23 @@
+# Minimal OpenTelemetry Collector Builder (ocb) manifest for the Moto G8 Power.
+# Builds a ~35 MB static linux/arm64 binary with only hostmetrics + OTLP HTTP
+# (instead of the ~280 MB otelcol-contrib bundle with 250+ cloud plugins).
+
+dist:
+  name: otelcol-host
+  description: Minimal OpenTelemetry hostmetrics collector for Moto G8 Power
+  output_path: .build/openobserve/otelcol-src
+  version: 0.167.0
+
+receivers:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/hostmetricsreceiver v0.167.0
+
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.167.0
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
+
+extensions:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.167.0

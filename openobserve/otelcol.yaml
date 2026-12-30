@@ -1,0 +1,93 @@
+# OpenTelemetry hostmetrics collector config for the Moto G8 Power.
+# Deployed to /data/adb/openobserve/otelcol.yaml by scripts/install/install-openobserve.sh.
+# Populates OpenObserve -> Infrastructure -> Hosts as "motog8power".
+#
+# OPENOBSERVE_AUTH_B64 is injected at runtime from root-only /data/adb/openobserve/.env.
+
+extensions:
+  health_check:
+    endpoint: 127.0.0.1:13133
+
+receivers:
+  hostmetrics:
+    collection_interval: 30s
+    scrapers:
+      cpu:
+        metrics:
+          system.cpu.utilization:
+            enabled: true
+      memory:
+        metrics:
+          system.memory.utilization:
+            enabled: true
+      load:
+      disk:
+        exclude:
+          devices: ["^loop.*", "^ram.*", "^zram.*", "^dm-.*"]
+          match_type: regexp
+      filesystem:
+        include_fs_types:
+          fs_types: [ext4, f2fs, vfat, exfat]
+          match_type: strict
+        exclude_devices:
+          devices: ["^/dev/block/dm-.*", "^/dev/block/loop.*"]
+          match_type: regexp
+        exclude_mount_points:
+          mount_points: ["^/(apex|system|vendor|product|metadata|mnt|odm)(/.*)?$"]
+          match_type: regexp
+      network:
+        exclude:
+          interfaces: ["^lo$", "^dummy.*", "^rmnet.*", "^p2p.*", "^r_rmnet.*"]
+          match_type: regexp
+
+processors:
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 64
+    spike_limit_mib: 16
+  # Android's os.Hostname() returns "localhost"; set explicit host identity so
+  # OpenObserve Infrastructure -> Hosts displays "motog8power" (Linux / arm64).
+  resource/host:
+    attributes:
+      - key: host.name
+        value: motog8power
+        action: upsert
+      - key: host.id
+        value: motog8power
+        action: upsert
+      - key: host.arch
+        value: arm64
+        action: upsert
+      - key: os.type
+        value: linux
+        action: upsert
+      - key: os.description
+        value: "Android 11 (Moto G8 Power)"
+        action: upsert
+      - key: deployment.environment
+        value: homelab
+        action: upsert
+  batch:
+    send_batch_size: 1024
+    timeout: 15s
+
+exporters:
+  otlphttp/openobserve:
+    endpoint: http://127.0.0.1:5080/api/default
+    headers:
+      Authorization: "Basic ${env:OPENOBSERVE_AUTH_B64}"
+      stream-name: default
+    compression: gzip
+
+service:
+  extensions: [health_check]
+  telemetry:
+    logs:
+      level: warn
+    metrics:
+      level: none
+  pipelines:
+    metrics/hostmetrics:
+      receivers: [hostmetrics]
+      processors: [memory_limiter, resource/host, batch]
+      exporters: [otlphttp/openobserve]

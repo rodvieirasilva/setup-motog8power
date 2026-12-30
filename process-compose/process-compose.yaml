@@ -268,6 +268,30 @@ processes:
       restart: always
       backoff_seconds: 5
 
+  otelcol-host:
+    command: >-
+      /system/bin/sh -c 'export HOME=/data/adb/openobserve;
+      export TMPDIR=/data/adb/openobserve/tmp;
+      export SSL_CERT_DIR=/system/etc/security/cacerts;
+      export OPENOBSERVE_AUTH_B64="$(cat /data/adb/openobserve/.auth_b64 2>/dev/null)";
+      exec /data/adb/openobserve/otelcol-host --config=/data/adb/openobserve/otelcol.yaml'
+    working_dir: /data/adb/openobserve
+    depends_on:
+      openobserve:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 13133
+        path: /
+      initial_delay_seconds: 2
+      period_seconds: 5
+      timeout_seconds: 3
+      failure_threshold: 15
+    availability:
+      restart: always
+      backoff_seconds: 5
+
   battery-guard:
     command: /data/adb/battery-guard.sh
     availability:
