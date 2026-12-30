@@ -2,4 +2,9 @@
 # Deployed to /data/adb/dagu/base.yaml by scripts/install/install-dagu.sh.
 # Global failure alerts are configured via Dagu's Notification Channels UI
 # (channel "waxum-whatsapp" + global route for event "dag.run.failed").
-{}
+# Lifecycle hooks emit StatLite Metrics v1 snapshots to /data/adb/dagu/metrics/.
+handler_on:
+  success:
+    run: /data/adb/dagu/statlite-emit.sh "$DAG_NAME" ok
+  failure:
+    run: /data/adb/dagu/statlite-emit.sh "$DAG_NAME" fail

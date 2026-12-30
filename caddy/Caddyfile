@@ -194,6 +194,12 @@
 	}
 }
 
+# Loopback-only static server for Dagu DAG StatLite Metrics v1 JSON files.
+http://127.0.0.1:9095 {
+	root * /data/adb/dagu/metrics
+	file_server
+}
+
 # Hardened public surface behind Tailscale Funnel (:18787).
 # Tailscale Funnel mounts TAILSCALE_FUNNEL_PATH -> http://127.0.0.1:18787/alexa,
 # rewriting /alexa-<guid> -> /alexa and /alexa-<guid>/alexa/stream/<tok> ->

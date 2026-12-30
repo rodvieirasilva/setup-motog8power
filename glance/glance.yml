@@ -324,3 +324,177 @@ pages:
               <form method="post" action="/update" target="_blank" class="update-form">
                 <button type="submit">Run update</button>
               </form>
+
+  - name: Monitoring
+    slug: monitoring
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
+            title: StatLite — Native Apps & Servers
+            cache: 30s
+            url: http://127.0.0.1:9090/api/v1/status?target=motog8power
+            subrequests:
+              phone-status:
+                url: http://127.0.0.1:9090/api/v1/status?target=phone-status
+              process-webui:
+                url: http://127.0.0.1:9090/api/v1/status?target=process-webui
+              mymessages:
+                url: http://127.0.0.1:9090/api/v1/status?target=mymessages
+              smooth-iptv:
+                url: http://127.0.0.1:9090/api/v1/status?target=smooth-iptv
+              rj-home-skill:
+                url: http://127.0.0.1:9090/api/v1/status?target=rj-home-skill
+            template: |
+              {{ define "slRow" }}
+              {{ $st := .String "collection_status" }}{{ $app := .String "application_health" }}{{ $db := .String "dependency_health" }}{{ $id := .String "target" }}
+              <li class="flex items-center justify-between gap-10">
+                <a class="color-highlight size-h4" href="http://statlite.home.arpa/?target={{ $id }}&range=24h" target="_blank" rel="noreferrer">{{ $id }}</a>
+                <div class="text-right">
+                  <span class="{{ if and (eq $st "ok") (eq $app "UP") }}color-positive{{ else }}color-negative{{ end }}">{{ if $app }}{{ $app }}{{ else }}{{ $st }}{{ end }}</span>
+                  {{ if $db }} · <span class="{{ if eq $db "UP" }}color-positive{{ else }}color-negative{{ end }}">DB {{ $db }}</span>{{ end }}
+                  · <a class="color-subdue" href="http://statlite.home.arpa/?target={{ $id }}&range=1h" target="_blank" rel="noreferrer">1h</a>
+                  <a class="color-subdue" href="http://statlite.home.arpa/?target={{ $id }}&range=7d" target="_blank" rel="noreferrer">7d</a>
+                </div>
+              </li>
+              {{ end }}
+              <ul class="list list-gap-10">
+                {{ template "slRow" .JSON }}
+                {{ template "slRow" (.Subrequest "phone-status").JSON }}
+                {{ template "slRow" (.Subrequest "process-webui").JSON }}
+                {{ template "slRow" (.Subrequest "mymessages").JSON }}
+                {{ template "slRow" (.Subrequest "smooth-iptv").JSON }}
+                {{ template "slRow" (.Subrequest "rj-home-skill").JSON }}
+              </ul>
+
+          - type: custom-api
+            title: StatLite — Dagu Scheduled Jobs
+            cache: 1m
+            url: http://127.0.0.1:9090/api/v1/status?target=dag-mail-sync
+            subrequests:
+              dag-alexa-keepalive:
+                url: http://127.0.0.1:9090/api/v1/status?target=dag-alexa-keepalive
+              dag-mail-dedupe:
+                url: http://127.0.0.1:9090/api/v1/status?target=dag-mail-dedupe
+              dag-log-rotate:
+                url: http://127.0.0.1:9090/api/v1/status?target=dag-log-rotate
+              dag-tailscale-cert:
+                url: http://127.0.0.1:9090/api/v1/status?target=dag-tailscale-cert
+            template: |
+              {{ define "dagRow" }}
+              {{ $st := .String "collection_status" }}{{ $app := .String "application_health" }}{{ $id := .String "target" }}
+              <li class="flex items-center justify-between gap-10">
+                <a class="color-highlight" href="http://statlite.home.arpa/?target={{ $id }}&range=7d" target="_blank" rel="noreferrer">{{ $id }}</a>
+                <span class="{{ if and (eq $st "ok") (eq $app "UP") }}color-positive{{ else }}color-negative{{ end }}">{{ if $app }}{{ $app }}{{ else }}{{ $st }}{{ end }}</span>
+              </li>
+              {{ end }}
+              <ul class="list list-gap-10">
+                {{ template "dagRow" .JSON }}
+                {{ template "dagRow" (.Subrequest "dag-alexa-keepalive").JSON }}
+                {{ template "dagRow" (.Subrequest "dag-mail-dedupe").JSON }}
+                {{ template "dagRow" (.Subrequest "dag-log-rotate").JSON }}
+                {{ template "dagRow" (.Subrequest "dag-tailscale-cert").JSON }}
+              </ul>
+
+          - type: custom-api
+            title: StatLite — Caddy HTTP Targets
+            cache: 1m
+            url: http://127.0.0.1:9090/api/v1/status?target=glance
+            subrequests:
+              adguard-ui:
+                url: http://127.0.0.1:9090/api/v1/status?target=adguard-ui
+              vaultwarden:
+                url: http://127.0.0.1:9090/api/v1/status?target=vaultwarden
+              waxum:
+                url: http://127.0.0.1:9090/api/v1/status?target=waxum
+              dagu:
+                url: http://127.0.0.1:9090/api/v1/status?target=dagu
+              ai-memory:
+                url: http://127.0.0.1:9090/api/v1/status?target=ai-memory
+              picoclaw:
+                url: http://127.0.0.1:9090/api/v1/status?target=picoclaw
+              telegram-mcp:
+                url: http://127.0.0.1:9090/api/v1/status?target=telegram-mcp
+              vivo:
+                url: http://127.0.0.1:9090/api/v1/status?target=vivo
+            template: |
+              {{ define "caddyRow" }}
+              {{ $st := .String "collection_status" }}{{ $id := .String "target" }}
+              <li class="flex items-center justify-between gap-10">
+                <a class="color-highlight" href="http://statlite.home.arpa/?target={{ $id }}&range=24h" target="_blank" rel="noreferrer">{{ $id }}</a>
+                <span class="{{ if eq $st "ok" }}color-positive{{ else }}color-subdue{{ end }}">{{ if eq $st "ok" }}active{{ else }}idle{{ end }}</span>
+              </li>
+              {{ end }}
+              <ul class="list list-gap-10">
+                {{ template "caddyRow" .JSON }}
+                {{ template "caddyRow" (.Subrequest "adguard-ui").JSON }}
+                {{ template "caddyRow" (.Subrequest "vaultwarden").JSON }}
+                {{ template "caddyRow" (.Subrequest "waxum").JSON }}
+                {{ template "caddyRow" (.Subrequest "dagu").JSON }}
+                {{ template "caddyRow" (.Subrequest "ai-memory").JSON }}
+                {{ template "caddyRow" (.Subrequest "picoclaw").JSON }}
+                {{ template "caddyRow" (.Subrequest "telegram-mcp").JSON }}
+                {{ template "caddyRow" (.Subrequest "vivo").JSON }}
+              </ul>
+
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Live Server Telemetry
+            cache: 30s
+            url: http://127.0.0.1:8089/statlite/metrics
+            subrequests:
+              asus:
+                url: http://192.168.15.8:8787/statlite/metrics
+              dragonboard:
+                url: http://192.168.15.96:8080/statlite/metrics
+              ryzen:
+                url: http://192.168.15.18:8765/statlite/metrics
+            template: |
+              <ul class="list list-gap-14">
+                <li>
+                  <div class="flex items-center justify-between">
+                    <a class="color-highlight size-h4" href="http://statlite.home.arpa/?target=phone-status&range=24h" target="_blank" rel="noreferrer">Moto G8 Power</a>
+                    <span class="{{ if eq (.JSON.String "status") "UP" }}color-positive{{ else }}color-negative{{ end }}">{{ .JSON.String "status" }}</span>
+                  </div>
+                  <div class="color-base">reqs {{ .JSON.Int "metrics.requests_total" }} · 5xx {{ .JSON.Int "metrics.responses_5xx_total" }} · proc {{ div (.JSON.Int "metrics.runtime_heap_used_bytes") 1048576 }} MB</div>
+                  <div class="color-subdue">RAM {{ div (.JSON.Int "metrics.host_memory_used_bytes") 1048576 }} / {{ div (.JSON.Int "metrics.host_memory_total_bytes") 1048576 }} MB · Disk {{ div (.JSON.Int "metrics.host_disk_used_bytes") 1073741824 }} / {{ div (.JSON.Int "metrics.host_disk_total_bytes") 1073741824 }} GB</div>
+                </li>
+                {{ with (.Subrequest "asus").JSON }}
+                <li>
+                  <div class="flex items-center justify-between">
+                    <a class="color-highlight size-h4" href="http://statlite.home.arpa/?target=rj-home-skill&range=24h" target="_blank" rel="noreferrer">Asus (rj-home-skill)</a>
+                    <span class="{{ if eq (.String "status") "UP" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                  </div>
+                  <div class="color-base">reqs {{ .Int "metrics.requests_total" }} · 5xx {{ .Int "metrics.responses_5xx_total" }} · proc {{ div (.Int "metrics.runtime_heap_used_bytes") 1048576 }} MB · DB {{ .String "database_status" }}</div>
+                  <div class="color-subdue">RAM {{ div (.Int "metrics.host_memory_used_bytes") 1048576 }} / {{ div (.Int "metrics.host_memory_total_bytes") 1048576 }} MB</div>
+                </li>
+                {{ end }}
+                {{ with (.Subrequest "dragonboard").JSON }}
+                <li>
+                  <div class="flex items-center justify-between">
+                    <a class="color-highlight size-h4" href="http://statlite.home.arpa/?target=smooth-iptv&range=24h" target="_blank" rel="noreferrer">DragonBoard (smooth-iptv)</a>
+                    <span class="{{ if eq (.String "status") "UP" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                  </div>
+                  <div class="color-base">reqs {{ .Int "metrics.requests_total" }} · 5xx {{ .Int "metrics.responses_5xx_total" }} · proc {{ div (.Int "metrics.runtime_heap_used_bytes") 1048576 }} MB · DB {{ .String "database_status" }}</div>
+                  <div class="color-subdue">RAM {{ div (.Int "metrics.host_memory_used_bytes") 1048576 }} / {{ div (.Int "metrics.host_memory_total_bytes") 1048576 }} MB</div>
+                </li>
+                {{ end }}
+                {{ with (.Subrequest "ryzen").JSON }}
+                <li>
+                  <div class="flex items-center justify-between">
+                    <a class="color-highlight size-h4" href="http://statlite.home.arpa/?target=mymessages&range=24h" target="_blank" rel="noreferrer">Ryzen (mymessages)</a>
+                    <span class="{{ if eq (.String "status") "UP" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                  </div>
+                  <div class="color-base">reqs {{ .Int "metrics.requests_total" }} · 5xx {{ .Int "metrics.responses_5xx_total" }} · DB {{ .String "database_status" }}</div>
+                </li>
+                {{ end }}
+              </ul>
+
+          - type: dns-stats
+            title: AdGuard DNS
+            service: adguard
+            url: http://127.0.0.1:3000
+            username: ${ADGUARD_USER}
+            password: ${ADGUARD_PASSWORD}
+            hour-format: 24h

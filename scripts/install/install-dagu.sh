@@ -31,6 +31,7 @@ adb_dev push "$BUILD_DIR/dagu" /data/local/tmp/dagu >/dev/null
 adb_dev push "$REPO_ROOT/dagu/config.yaml" /data/local/tmp/dagu-config.yaml >/dev/null
 adb_dev push "$REPO_ROOT/dagu/base.yaml" /data/local/tmp/dagu-base.yaml >/dev/null
 adb_dev push "$REPO_ROOT/dagu/run-dagu.sh" /data/local/tmp/run-dagu.sh >/dev/null
+adb_dev push "$REPO_ROOT/dagu/statlite-emit.sh" /data/local/tmp/statlite-emit.sh >/dev/null
 
 # Replace the running binary safely: process-compose would restart it
 # immediately after a pkill (restart: always), so stop it there first.
@@ -41,14 +42,15 @@ else
 fi
 sleep 1
 
-adb_root "mkdir -p $DAGU_DIR/dags $DAGU_DIR/logs $DAGU_DIR/data $DAGU_DIR/ns/upper/tmp $DAGU_DIR/ns/work $DAGU_DIR/ns/root
+adb_root "mkdir -p $DAGU_DIR/dags $DAGU_DIR/logs $DAGU_DIR/data $DAGU_DIR/metrics $DAGU_DIR/ns/upper/tmp $DAGU_DIR/ns/work $DAGU_DIR/ns/root
   cp /data/local/tmp/dagu $DAGU_DIR/dagu
   cp /data/local/tmp/dagu-config.yaml $DAGU_DIR/config.yaml
   cp /data/local/tmp/dagu-base.yaml $DAGU_DIR/base.yaml
   cp /data/local/tmp/run-dagu.sh $DAGU_DIR/run-dagu.sh
-  chmod 755 $DAGU_DIR/dagu $DAGU_DIR/run-dagu.sh
+  cp /data/local/tmp/statlite-emit.sh $DAGU_DIR/statlite-emit.sh
+  chmod 755 $DAGU_DIR/dagu $DAGU_DIR/run-dagu.sh $DAGU_DIR/statlite-emit.sh
   chmod 644 $DAGU_DIR/config.yaml $DAGU_DIR/base.yaml
-  rm -f /data/local/tmp/dagu /data/local/tmp/dagu-config.yaml /data/local/tmp/dagu-base.yaml /data/local/tmp/run-dagu.sh"
+  rm -f /data/local/tmp/dagu /data/local/tmp/dagu-config.yaml /data/local/tmp/dagu-base.yaml /data/local/tmp/run-dagu.sh /data/local/tmp/statlite-emit.sh"
 
 for dag in "$REPO_ROOT"/dagu/dags/*.yaml; do
 	name="$(basename "$dag")"
@@ -64,6 +66,7 @@ if pc_running; then
 	sleep 3
 fi
 adb_root "$DAGU_DIR/dagu version" 2>/dev/null | head -1
+adb_root "$DAGU_DIR/statlite-emit.sh --seed" || true
 log "dagu $VERSION installed in $DAGU_DIR (managed by process-compose)"
 
 # --- Notification channel + global failure route (idempotent) ----------------

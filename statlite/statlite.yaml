@@ -15,12 +15,53 @@ polling:
   timeout: "5s"
 
 targets:
-  # Self-monitoring: Moto G8 Power host CPU, RAM, disk, and StatLite SQLite health.
+  # --- Native statlite-metrics/v1 apps & hosts (always UP, process + host + DB metrics) ---
   - name: "motog8power"
     type: "statlite-metrics"
     url: "http://127.0.0.1:9090/statlite/metrics"
 
-  # Caddy per-host HTTP metrics (requests, latency, 4xx, 5xx) for LAN services.
+  - name: "phone-status"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:8089/statlite/metrics"
+
+  - name: "process-webui"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:18081/statlite/metrics"
+
+  - name: "mymessages"
+    type: "statlite-metrics"
+    url: "http://192.168.15.18:8765/statlite/metrics"
+
+  - name: "smooth-iptv"
+    type: "statlite-metrics"
+    url: "http://192.168.15.96:8080/statlite/metrics"
+
+  - name: "rj-home-skill"
+    type: "statlite-metrics"
+    url: "http://192.168.15.8:8787/statlite/metrics"
+
+  # --- Dagu scheduled jobs (emitted via dagu/statlite-emit.sh, served on loopback :9095) ---
+  - name: "dag-mail-sync"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:9095/mail-sync.json"
+
+  - name: "dag-alexa-keepalive"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:9095/alexa-skill-keepalive.json"
+
+  - name: "dag-mail-dedupe"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:9095/mail-dedupe.json"
+
+  - name: "dag-log-rotate"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:9095/log-rotate.json"
+
+  - name: "dag-tailscale-cert"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:9095/tailscale-cert.json"
+
+  # --- Third-party LAN services via Caddy per-host HTTP metrics ---
   # Requires `metrics { per_host }` and `servers :80 { name lan_http }` in caddy/Caddyfile.
   - name: "glance"
     type: "caddy"
@@ -46,34 +87,10 @@ targets:
     host: "waxum.home.arpa"
     server: "lan_http"
 
-  - name: "mymessages"
-    type: "caddy"
-    url: "http://127.0.0.1:2019/metrics"
-    host: "mymessages.home.arpa"
-    server: "lan_http"
-
-  - name: "smooth-iptv"
-    type: "caddy"
-    url: "http://127.0.0.1:2019/metrics"
-    host: "iptv.home.arpa"
-    server: "lan_http"
-
-  - name: "alexa"
-    type: "caddy"
-    url: "http://127.0.0.1:2019/metrics"
-    host: "alexa.home.arpa"
-    server: "lan_http"
-
   - name: "dagu"
     type: "caddy"
     url: "http://127.0.0.1:2019/metrics"
     host: "jobs.home.arpa"
-    server: "lan_http"
-
-  - name: "process-webui"
-    type: "caddy"
-    url: "http://127.0.0.1:2019/metrics"
-    host: "processes.home.arpa"
     server: "lan_http"
 
   - name: "ai-memory"
@@ -94,26 +111,8 @@ targets:
     host: "telegram.home.arpa"
     server: "lan_http"
 
-  - name: "tiviate"
-    type: "caddy"
-    url: "http://127.0.0.1:2019/metrics"
-    host: "tiviate.home.arpa"
-    server: "lan_http"
-
   - name: "vivo"
     type: "caddy"
     url: "http://127.0.0.1:2019/metrics"
     host: "vivo.home.arpa"
     server: "lan_http"
-
-  # Future remote host targets (once a remote StatLite or statlite-metrics/v1
-  # endpoint runs on each server):
-  # - name: "ryzen"
-  #   type: "statlite-metrics"
-  #   url: "http://ryzen.local:9090/statlite/metrics"
-  # - name: "dragonboard"
-  #   type: "statlite-metrics"
-  #   url: "http://dragonboard.local:9090/statlite/metrics"
-  # - name: "asus"
-  #   type: "statlite-metrics"
-  #   url: "http://asus.local:9090/statlite/metrics"
