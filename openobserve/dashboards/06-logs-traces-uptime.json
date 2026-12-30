@@ -2,7 +2,7 @@
   "version": 8,
   "dashboardId": "homelab_logs_traces_uptime_v8",
   "title": "Logs, Traces & HTTP Uptime",
-  "description": "Synthetic HTTP uptime checks for 12 LAN services, centralized homelab logs (homelab_logs), and OTLP traces",
+  "description": "Synthetic HTTP uptime checks for 13 LAN services (including mibox4), structured homelab logs with MDC facets (homelab_logs), and OTLP traces",
   "role": "",
   "owner": "admin@local.arpa",
   "created": "2026-12-30T00:00:00.000Z",
@@ -658,8 +658,8 @@
         {
           "id": "lg_recent",
           "type": "table",
-          "title": "Recent Homelab Logs",
-          "description": "Latest log lines from process-compose across all 4 homelab hosts",
+          "title": "Recent Homelab Logs (Parsed & MDC Facets)",
+          "description": "Structured, ANSI-free logs across all homelab hosts with extracted logger, message, and MDC fields",
           "config": {
             "show_legends": true,
             "legends_position": "bottom",
@@ -671,7 +671,7 @@
           "queryType": "sql",
           "queries": [
             {
-              "query": "SELECT host_name, process, level, body FROM \"homelab_logs\" ORDER BY _timestamp DESC LIMIT 50",
+              "query": "SELECT host_name, process, level, logger, body AS message, request_id, trace_id, http_method, http_status, duration_ms FROM \"homelab_logs\" ORDER BY _timestamp DESC LIMIT 50",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -698,6 +698,51 @@
             "w": 192,
             "h": 16,
             "i": 7
+          }
+        },
+        {
+          "id": "lg_errors",
+          "type": "table",
+          "title": "Recent Errors & Warnings",
+          "description": "Actual error/warn/fatal log lines after stderr level normalization",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT host_name, process, level, logger, body AS message, request_id, http_status FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal') ORDER BY _timestamp DESC LIMIT 30",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 39,
+            "w": 192,
+            "h": 14,
+            "i": 8
           }
         }
       ]

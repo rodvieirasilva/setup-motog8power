@@ -17,6 +17,11 @@ log_location: /data/adb/process-compose/logs/process-compose.log
 log_level: info
 log_length: 1000
 
+environment:
+  - NO_COLOR=1
+  - CLICOLOR=0
+  - RUST_LOG_STYLE=never
+
 mcp_server:
   host: "127.0.0.1"
   port: 9002
@@ -61,7 +66,7 @@ processes:
         port: 2019
         path: /config/
       initial_delay_seconds: 1
-      period_seconds: 5
+      period_seconds: 30
       timeout_seconds: 3
       failure_threshold: 15
     availability:
@@ -91,13 +96,16 @@ processes:
       [ "$lmtime" -lt "$btime" ] && rm -f "$lock";
       exec /data/adb/waxum/waxum'
     working_dir: /data/adb/waxum
+    environment:
+      - RUST_LOG=info,tower_http=warn
+      - NO_COLOR=1
     readiness_probe:
       http_get:
         host: 127.0.0.1
         port: 3451
         path: /health
       initial_delay_seconds: 1
-      period_seconds: 2
+      period_seconds: 15
       timeout_seconds: 2
       failure_threshold: 15
     availability:
@@ -166,7 +174,7 @@ processes:
       exec:
         command: "curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:8765/mcp | grep -qx 401"
       initial_delay_seconds: 3
-      period_seconds: 5
+      period_seconds: 30
       timeout_seconds: 5
       failure_threshold: 30
     availability:
@@ -431,7 +439,7 @@ processes:
         port: 18081
         path: /healthz
       initial_delay_seconds: 1
-      period_seconds: 2
+      period_seconds: 15
       timeout_seconds: 2
       failure_threshold: 15
     # A hung BFF stops answering: restart it instead of leaving it "Running".
@@ -441,7 +449,7 @@ processes:
         port: 18081
         path: /healthz
       initial_delay_seconds: 10
-      period_seconds: 10
+      period_seconds: 30
       timeout_seconds: 3
       failure_threshold: 6
     availability:

@@ -1,0 +1,241 @@
+# OpenObserve VRL Ingest Function: parse_homelab_logs
+# Attached to stream "homelab_logs" via homelab_logs_enrichment pipeline.
+#
+# Normalizes logs from all homelab hosts (motog8power, asus, dragonboard, ryzen):
+#   - Strips ANSI escape codes and stray control chars (preserving tabs for TSV)
+#   - Fixes false level="error" assigned by process-compose to stderr streams
+#   - Extracts structured MDC facets (request_id, trace_id, span_id, logger,
+#     http_method, http_route, http_uri, http_host, http_status, duration_ms,
+#     remote_ip, dag, session, page, source, scope, instance, sender, error)
+#   - Produces clean human-readable .message and .body for fast OpenObserve search
+
+raw = to_string(.body) ?? ""
+# Strip ANSI CSI and OSC escape sequences while preserving tabs for TSV parsing
+clean = replace(raw, r'\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))', "")
+clean = replace(clean, r'[\x00-\x08\x0b-\x1f\x7f]', "")
+clean = strip_whitespace(clean)
+
+stream_lvl = downcase(to_string(.level) ?? "info")
+.log_stream = if stream_lvl == "error" { "stderr" } else { "stdout" }
+
+# Remove noisy collector metadata from the OpenObserve facet sidebar
+del(.dropped_attributes_count)
+del(.instrumentation_library_name)
+del(.instrumentation_library_version)
+del(.replica)
+
+parsed_ok = false
+
+# 1. JSON structured logs (caddy, process-compose-webui, etc.)
+if starts_with(clean, "{") && ends_with(clean, "}") {
+  j, err = parse_json(clean)
+  if err == null && is_object(j) {
+    parsed_ok = true
+    if exists(j.level) { .level = downcase(to_string!(j.level)) } else { .level = "info" }
+    if exists(j.logger) { .logger = to_string!(j.logger) }
+    if exists(j.msg) { .message = to_string!(j.msg) } else if exists(j.message) { .message = to_string!(j.message) } else { .message = clean }
+    if exists(j.request_id) { .request_id = to_string!(j.request_id) }
+    if exists(j.trace_id) { .trace_id = to_string!(j.trace_id) }
+    if exists(j.span_id) { .span_id = to_string!(j.span_id) }
+    if exists(j.method) { .http_method = to_string!(j.method) }
+    if exists(j.route) { .http_route = to_string!(j.route) }
+    if exists(j.uri) { .http_uri = to_string!(j.uri) }
+    if exists(j.host) { .http_host = to_string!(j.host) }
+    if exists(j.status) { .http_status = to_int(j.status) ?? j.status }
+    if exists(j.duration_ms) { .duration_ms = to_float(j.duration_ms) ?? j.duration_ms }
+    if exists(j.remote_ip) { .remote_ip = to_string!(j.remote_ip) }
+    if exists(j.instance) { .instance = to_string!(j.instance) }
+    if exists(j.error) { .error = to_string!(j.error) }
+    if exists(j.retry_in) { .retry_in = to_string!(j.retry_in) }
+    if is_object(j.request) {
+      if exists(j.request.method) { .http_method = to_string!(j.request.method) }
+      if exists(j.request.uri) { .http_uri = to_string!(j.request.uri) }
+      if exists(j.request.host) { .http_host = to_string!(j.request.host) }
+      if exists(j.request.remote_ip) { .remote_ip = to_string!(j.request.remote_ip) }
+    }
+    .body = .message
+  }
+}
+
+# 2. vmagent TSV: 2026-... \t warn \t caller.go:442 \t message
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^\d{4}-\d{2}-\d{2}T\S+\t(?P<lvl>[a-zA-Z]+)\t(?P<caller>[^\t]+)\t(?P<msg>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .level = downcase(to_string!(m.lvl))
+    .logger = to_string!(m.caller)
+    .message = strip_whitespace(to_string!(m.msg))
+    .body = .message
+  }
+}
+
+# 3. Rust tracing_subscriber with span: 2026-... DEBUG span{k=v}: target::mod: msg k=v
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^\d{4}-\d{2}-\d{2}T\S+\s+(?P<lvl>TRACE|DEBUG|INFO|WARN|ERROR)\s+(?P<span>[A-Za-z0-9_.-]+)\{(?P<span_kv>[^}]*)\}:\s*(?P<target>[A-Za-z0-9_:.-]+):\s*(?P<rest>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .level = downcase(to_string!(m.lvl))
+    .logger = to_string!(m.target)
+    .span = to_string!(m.span)
+    skv, kerr = parse_key_value(to_string!(m.span_kv))
+    if kerr == null && is_object(skv) {
+      if exists(skv.method) { .http_method = to_string!(skv.method) }
+      if exists(skv.uri) { .http_uri = to_string!(skv.uri) }
+      if exists(skv.path) { .http_uri = to_string!(skv.path) }
+      if exists(skv.request_id) { .request_id = to_string!(skv.request_id) }
+      if exists(skv.trace_id) { .trace_id = to_string!(skv.trace_id) }
+      if exists(skv.span_id) { .span_id = to_string!(skv.span_id) }
+      if exists(skv.session) { .session = to_string!(skv.session) }
+    }
+    rest = strip_whitespace(to_string!(m.rest))
+    kv_split, serr = parse_regex(rest, r'^(?P<msg>.*?)\s+(?P<kvs>(?:[a-zA-Z_][a-zA-Z0-9_.-]*=(?:"[^"]*"|\S+)\s*)+)$')
+    if serr == null && is_object(kv_split) {
+      .message = strip_whitespace(to_string!(kv_split.msg))
+      kvs, rkerr = parse_key_value(to_string!(kv_split.kvs))
+      if rkerr == null && is_object(kvs) {
+        if exists(kvs.request_id) { .request_id = to_string!(kvs.request_id) }
+        if exists(kvs.trace_id) { .trace_id = to_string!(kvs.trace_id) }
+        if exists(kvs.span_id) { .span_id = to_string!(kvs.span_id) }
+        if exists(kvs.status) { .http_status = to_int(kvs.status) ?? kvs.status }
+        if exists(kvs.latency_ms) { .duration_ms = to_float(kvs.latency_ms) ?? kvs.latency_ms }
+        if exists(kvs.duration_ms) { .duration_ms = to_float(kvs.duration_ms) ?? kvs.duration_ms }
+        if exists(kvs.error) { .error = to_string!(kvs.error) }
+        if exists(kvs.err) { .error = to_string!(kvs.err) }
+      }
+    } else {
+      .message = rest
+    }
+    .body = .message
+  }
+}
+
+# 4. Rust tracing_subscriber standard: 2026-... INFO target::mod: message key=val key2=val2
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^\d{4}-\d{2}-\d{2}T\S+\s+(?P<lvl>TRACE|DEBUG|INFO|WARN|ERROR)\s+(?P<target>[A-Za-z0-9_:.-]+):\s*(?P<rest>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .level = downcase(to_string!(m.lvl))
+    .logger = to_string!(m.target)
+    rest = strip_whitespace(to_string!(m.rest))
+    kv_split, serr = parse_regex(rest, r'^(?P<msg>.*?)\s+(?P<kvs>(?:[a-zA-Z_][a-zA-Z0-9_.-]*=(?:"[^"]*"|\S+)\s*)+)$')
+    if serr == null && is_object(kv_split) {
+      .message = strip_whitespace(to_string!(kv_split.msg))
+      kvs, kerr = parse_key_value(to_string!(kv_split.kvs))
+      if kerr == null && is_object(kvs) {
+        if exists(kvs.request_id) { .request_id = to_string!(kvs.request_id) }
+        if exists(kvs.trace_id) { .trace_id = to_string!(kvs.trace_id) }
+        if exists(kvs.span_id) { .span_id = to_string!(kvs.span_id) }
+        if exists(kvs.method) { .http_method = to_string!(kvs.method) }
+        if exists(kvs.path) { .http_uri = to_string!(kvs.path) }
+        if exists(kvs.uri) { .http_uri = to_string!(kvs.uri) }
+        if exists(kvs.route) { .http_route = to_string!(kvs.route) }
+        if exists(kvs.status) { .http_status = to_int(kvs.status) ?? kvs.status }
+        if exists(kvs.latency_ms) { .duration_ms = to_float(kvs.latency_ms) ?? kvs.latency_ms }
+        if exists(kvs.duration_ms) { .duration_ms = to_float(kvs.duration_ms) ?? kvs.duration_ms }
+        if exists(kvs.session) { .session = to_string!(kvs.session) }
+        if exists(kvs.page) { .page = to_string!(kvs.page) }
+        if exists(kvs.source) { .source = to_string!(kvs.source) }
+        if exists(kvs.scope) { .scope = to_string!(kvs.scope) }
+        if exists(kvs.cooldown_secs) { .cooldown_secs = to_int(kvs.cooldown_secs) ?? kvs.cooldown_secs }
+        if exists(kvs.scopes) { .scopes = to_int(kvs.scopes) ?? kvs.scopes }
+        if exists(kvs.error) { .error = to_string!(kvs.error) }
+        if exists(kvs.err) { .error = to_string!(kvs.err) }
+      }
+    } else {
+      .message = rest
+    }
+    .body = .message
+  }
+}
+
+# 5. Go slog / logfmt (dagu): time=... level=INFO msg="..." dag=...
+if !parsed_ok && match(clean, r'^time=\S+\s+level=') {
+  kv, err = parse_key_value(clean)
+  if err == null && is_object(kv) {
+    parsed_ok = true
+    if exists(kv.level) { .level = downcase(to_string!(kv.level)) }
+    if exists(kv.msg) { .message = to_string!(kv.msg) } else { .message = clean }
+    if exists(kv.dag) { .dag = to_string!(kv.dag) }
+    if exists(kv.scheduleType) { .schedule_type = to_string!(kv.scheduleType) }
+    if exists(kv.request_id) { .request_id = to_string!(kv.request_id) }
+    if exists(kv.error) { .error = to_string!(kv.error) }
+    if exists(kv.err) { .error = to_string!(kv.err) }
+    .body = .message
+  }
+}
+
+# 6. picoclaw zerolog console: 21:38:03 INF whatsapp file.go:230 > message k=v
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^\d{2}:\d{2}:\d{2}\s+(?P<lvl>TRC|DBG|INF|WRN|ERR|FTL)\s+(?P<comp>\S+)\s+\S+\s+>\s+(?P<rest>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    l = to_string!(m.lvl)
+    .level = if l == "TRC" { "trace" } else if l == "DBG" { "debug" } else if l == "INF" { "info" } else if l == "WRN" { "warn" } else if l == "ERR" { "error" } else { "fatal" }
+    .logger = to_string!(m.comp)
+    rest = strip_whitespace(to_string!(m.rest))
+    kv_split, serr = parse_regex(rest, r'^(?P<msg>.*?)\s+(?P<kvs>(?:[a-zA-Z_][a-zA-Z0-9_.-]*=(?:"[^"]*"|\S+)\s*)+)$')
+    if serr == null && is_object(kv_split) {
+      .message = strip_whitespace(to_string!(kv_split.msg))
+      kvs, kerr = parse_key_value(to_string!(kv_split.kvs))
+      if kerr == null && is_object(kvs) {
+        if exists(kvs.sender) { .sender = to_string!(kvs.sender) }
+        if exists(kvs.chat_id) { .chat_id = to_string!(kvs.chat_id) }
+        if exists(kvs.error) { .error = to_string!(kvs.error) }
+      }
+    } else {
+      .message = rest
+    }
+    .body = .message
+  }
+}
+
+# 7. AdGuard Home & tailscaled: [comp] 2026/12/30 21:31:09 [info] msg
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^(?:\[(?P<comp>[^\]]+)\]\s+)?\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}(?:\.\d+)?\s+(?:\[(?P<lvl>debug|info|warn|warning|error|fatal)\]\s+)?(?P<msg>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    if exists(m.comp) && m.comp != null && m.comp != "" { .logger = to_string!(m.comp) }
+    .message = strip_whitespace(to_string!(m.msg))
+    .body = .message
+    if exists(m.lvl) && m.lvl != null && m.lvl != "" {
+      .level = downcase(to_string!(m.lvl))
+    } else if match(downcase(.message), r'\b(error|failed|fatal|panic|refused|timeout)\b') {
+      .level = "error"
+    } else {
+      .level = "info"
+    }
+  }
+}
+
+# 8. Python / Uvicorn logs (telegram-mcp): INFO: 127.0.0.1:41844 - "GET /mcp HTTP/1.1" 401 Unauthorized
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^(?P<lvl>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL):\s+(?P<msg>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .level = downcase(to_string!(m.lvl))
+    .message = strip_whitespace(to_string!(m.msg))
+    .body = .message
+    acc, aerr = parse_regex(.message, r'^(?P<ip>[^:\s]+):\d+\s+-\s+"(?P<method>[A-Z]+)\s+(?P<uri>\S+)\s+HTTP/[^"]+"\s+(?P<status>\d+)')
+    if aerr == null && is_object(acc) {
+      .remote_ip = to_string!(acc.ip)
+      .http_method = to_string!(acc.method)
+      .http_uri = to_string!(acc.uri)
+      .http_status = to_int(acc.status) ?? acc.status
+    }
+  }
+}
+
+# 9. Fallback: clean ANSI/control chars and fix false stderr error level
+if !parsed_ok {
+  .message = clean
+  .body = clean
+  if .level == "error" && !match(downcase(clean), r'\b(error|err=|failed|failure|fatal|panic|exception|traceback|denied|refused)\b') {
+    .level = "info"
+  }
+}
+
+# Normalize level names consistently across all services
+lvl = downcase(to_string(.level) ?? "info")
+.level = if lvl == "warning" || lvl == "wrn" { "warn" } else if lvl == "err" { "error" } else if lvl == "critical" || lvl == "crit" || lvl == "ftl" { "fatal" } else if lvl == "inf" { "info" } else if lvl == "dbg" { "debug" } else if lvl == "trc" { "trace" } else { lvl }
+
+.

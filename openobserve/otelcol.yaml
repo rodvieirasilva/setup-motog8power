@@ -3,7 +3,7 @@
 #
 # Pipelines:
 #   1. metrics/hostmetrics  -> OpenObserve Infrastructure -> Hosts ("motog8power")
-#   2. metrics/httpcheck    -> Synthetic HTTP uptime & latency for 12 homelab services
+#   2. metrics/httpcheck    -> Synthetic HTTP uptime & latency for 13 homelab services
 #   3. logs/process_compose -> Structured JSON logs from process-compose.log -> homelab_logs
 #   4. traces/otlp          -> Local OTLP HTTP relay (127.0.0.1:4318) -> OpenObserve Traces
 #
@@ -67,6 +67,8 @@ receivers:
       - endpoint: http://192.168.15.96:8080/healthz
         method: GET
       - endpoint: http://192.168.15.8:8787/healthz
+        method: GET
+      - endpoint: http://192.168.15.211:8788/healthz
         method: GET
 
   filelog/process_compose:

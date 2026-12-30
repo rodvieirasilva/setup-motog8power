@@ -5,6 +5,7 @@
 #   3. Alert template(s) in openobserve/alerts/templates/*.json
 #   4. Waxum WhatsApp alert destination (credentials from .env / ~/.credentials)
 #   5. All alert rules in openobserve/alerts/rules/*.json
+#   6. VRL functions & realtime ingest pipelines in openobserve/pipelines/
 #
 # Idempotent: safe to run on a fresh install or repeatedly after edits.
 # Usage: ./scripts/install/sync-openobserve.sh
@@ -16,6 +17,8 @@ require_cmd curl jq
 DASH_DIR="$REPO_ROOT/openobserve/dashboards"
 ALERT_TPL_DIR="$REPO_ROOT/openobserve/alerts/templates"
 ALERT_RULE_DIR="$REPO_ROOT/openobserve/alerts/rules"
+PIPE_DIR="$REPO_ROOT/openobserve/pipelines"
+FUNC_DIR="$PIPE_DIR/functions"
 
 [[ -d "$DASH_DIR" ]] || die "missing $DASH_DIR"
 
@@ -253,4 +256,58 @@ if [[ -d "$ALERT_RULE_DIR" ]]; then
 	done
 fi
 
-log "OpenObserve as-code sync complete (${#files[@]} dashboards + alerts) -> $OO_URL"
+# --- 5. VRL functions & realtime ingest pipelines ----------------------------
+if [[ -d "$FUNC_DIR" ]]; then
+	existing_funcs="$(curl -fsSL --config "$AUTH_CONF" "$OO_URL/api/default/functions")"
+	for ff in "$FUNC_DIR"/*.vrl; do
+		[[ -f "$ff" ]] || continue
+		fname="$(basename "$ff" .vrl)"
+		jq -n --arg name "$fname" --rawfile fn "$ff" \
+			'{name: $name, function: $fn, trans_type: 0}' >"$TMP/func.json"
+		if printf '%s' "$existing_funcs" | jq -e --arg n "$fname" '(.list // .)[] | select(.name == $n)' >/dev/null 2>&1; then
+			log "updating VRL function '$fname'"
+			fcode="$(curl -s -o "$TMP/func-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$TMP/func.json" \
+				"$OO_URL/api/default/functions/$fname")"
+		else
+			log "creating VRL function '$fname'"
+			fcode="$(curl -s -o "$TMP/func-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$TMP/func.json" \
+				"$OO_URL/api/default/functions")"
+		fi
+		if [[ "$fcode" != "200" && "$fcode" != "201" ]]; then
+			warn "VRL function '$fname' sync returned HTTP $fcode: $(head -c 250 "$TMP/func-resp.txt")"
+		fi
+	done
+fi
+
+if [[ -d "$PIPE_DIR" ]]; then
+	existing_pipes="$(curl -fsSL --config "$AUTH_CONF" "$OO_URL/api/default/pipelines")"
+	for pf in "$PIPE_DIR"/*.json; do
+		[[ -f "$pf" ]] || continue
+		pname="$(jq -r '.name' "$pf")"
+		pid="$(printf '%s' "$existing_pipes" | jq -r --arg n "$pname" '(.list // .)[] | select(.name == $n) | .pipeline_id // .id // empty' | head -1)"
+		if [[ -n "$pid" ]]; then
+			pver="$(printf '%s' "$existing_pipes" | jq -r --arg n "$pname" '(.list // .)[] | select(.name == $n) | .version // 0' | head -1)"
+			jq --arg id "$pid" --argjson ver "$pver" '. + {pipeline_id: $id, version: $ver}' "$pf" >"$TMP/pipe.json"
+			log "updating pipeline '$pname' ($pid)"
+			pcode="$(curl -s -o "$TMP/pipe-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$TMP/pipe.json" \
+				"$OO_URL/api/default/pipelines/$pid")"
+		else
+			log "creating pipeline '$pname'"
+			pcode="$(curl -s -o "$TMP/pipe-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$pf" \
+				"$OO_URL/api/default/pipelines")"
+		fi
+		if [[ "$pcode" != "200" && "$pcode" != "201" ]]; then
+			warn "pipeline '$pname' sync returned HTTP $pcode: $(head -c 250 "$TMP/pipe-resp.txt")"
+		fi
+	done
+fi
+
+log "OpenObserve as-code sync complete (${#files[@]} dashboards + alerts + pipelines) -> $OO_URL"

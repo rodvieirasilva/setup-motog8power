@@ -25,6 +25,7 @@ scrape_configs:
           service: waxum
 
   - job_name: dagu
+    metrics_path: /api/v1/metrics
     static_configs:
       - targets: ["127.0.0.1:8088"]
         labels:
@@ -65,3 +66,10 @@ scrape_configs:
         labels:
           host: asus
           service: rj-home-skill
+
+  - job_name: rj-super-launcher
+    static_configs:
+      - targets: ["192.168.15.211:8788"]
+        labels:
+          host: mibox4
+          service: rj-super-launcher

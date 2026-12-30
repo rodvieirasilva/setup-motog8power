@@ -1,0 +1,50 @@
+{
+  "name": "homelab_logs_enrichment",
+  "description": "Strip ANSI escape codes, normalize log levels, and extract structured MDC facets for homelab_logs",
+  "enabled": true,
+  "org": "default",
+  "source": {
+    "source_type": "realtime",
+    "org_id": "default",
+    "stream_name": "homelab_logs",
+    "stream_type": "logs"
+  },
+  "nodes": [
+    {
+      "id": "n-input",
+      "data": {
+        "node_type": "stream",
+        "org_id": "default",
+        "stream_name": "homelab_logs",
+        "stream_type": "logs"
+      },
+      "position": { "x": 100, "y": 150 },
+      "io_type": "input"
+    },
+    {
+      "id": "n-parse",
+      "data": {
+        "node_type": "function",
+        "name": "parse_homelab_logs",
+        "after_flatten": false
+      },
+      "position": { "x": 400, "y": 150 },
+      "io_type": "default"
+    },
+    {
+      "id": "n-output",
+      "data": {
+        "node_type": "stream",
+        "org_id": "default",
+        "stream_name": "homelab_logs",
+        "stream_type": "logs"
+      },
+      "position": { "x": 700, "y": 150 },
+      "io_type": "output"
+    }
+  ],
+  "edges": [
+    { "id": "en-input-n-parse", "source": "n-input", "target": "n-parse" },
+    { "id": "en-parse-n-output", "source": "n-parse", "target": "n-output" }
+  ]
+}
