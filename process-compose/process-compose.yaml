@@ -132,7 +132,8 @@ processes:
 
   glance:
     command: >-
-      /system/bin/sh -c '[ -f /data/adb/glance/.env ] && { set -a; . /data/adb/glance/.env; set +a; };
+      /system/bin/sh -c 'export SSL_CERT_DIR=/system/etc/security/cacerts;
+      [ -f /data/adb/glance/.env ] && { set -a; . /data/adb/glance/.env; set +a; };
       exec /data/adb/glance/glance --config /data/adb/glance/glance.yml'
     working_dir: /data/adb/glance
     readiness_probe:

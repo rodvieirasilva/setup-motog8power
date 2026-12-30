@@ -65,9 +65,6 @@ pages:
                     icon: mdi:television-box
               - title: AI
                 links:
-                  - title: Hermes
-                    url: http://hermes.home.arpa
-                    icon: mdi:robot
                   - title: Pico
                     url: http://pico.home.arpa
                     icon: mdi:robot-happy-outline
@@ -97,11 +94,21 @@ pages:
                     url: http://motog8power.home.arpa
                     icon: mdi:cellphone
 
+      - size: small
+        widgets:
           - type: clock
             hour-format: 24h
             timezones:
               - timezone: America/Sao_Paulo
                 label: São Paulo
+
+          - type: weather
+            location: Sao Paulo, Brazil
+            units: metric
+            hour-format: 24h
+
+          - type: calendar
+            first-day-of-week: sunday
 
   - name: Services
     slug: services
@@ -160,10 +167,6 @@ pages:
                 icon: si:telegram
                 alt-status-codes: [401]
                 timeout: 5s
-              - title: Hermes
-                url: http://hermes.home.arpa
-                icon: mdi:robot
-                timeout: 5s
               - title: Pico
                 url: http://pico.home.arpa
                 icon: mdi:robot-happy-outline
@@ -211,6 +214,15 @@ pages:
               {{ end }}
 
           - type: custom-api
+            title: Process Asus
+            cache: 15s
+            url: http://asus.local:9001/processes
+            template: |
+              {{ range .JSON.Array "data" }}
+              <div class="color-base">{{ .String "name" }} · {{ if .Bool "is_running" }}<span class="color-positive">{{ .String "status" }}</span>{{ else }}<span class="color-negative">{{ .String "status" }}</span>{{ end }} · pid {{ .Int "pid" }} · {{ div (.Int "mem") 1048576 }} MB{{ with .Int "restarts" }} · {{ . }} restarts{{ end }} · {{ .String "system_time" }}</div>
+              {{ end }}
+
+          - type: custom-api
             title: Smooth IPTV
             cache: 30s
             url: http://dragonboard.local:8080/api/v1/metrics
@@ -240,6 +252,15 @@ pages:
               <div class="color-base">/data {{ .JSON.Int "disk.used_percent" }}% · {{ .JSON.String "disk.free" }} GB free</div>
               <div class="color-base">Wi-Fi {{ .JSON.Int "net.wifi_quality" }}/70 · {{ .JSON.Int "net.wifi_dbm" }} dBm</div>
               <div class="color-base">net ↓ {{ .JSON.String "net.rx" }} MB ↑ {{ .JSON.String "net.tx" }} MB</div>
+
+          - type: server-stats
+            servers:
+              - type: local
+                name: motog8power
+                hide-mountpoints-by-default: true
+                mountpoints:
+                  "/data":
+                    name: /data
 
           - type: dns-stats
             title: AdGuard DNS
