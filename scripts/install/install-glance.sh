@@ -57,7 +57,7 @@ log "installed $GLANCE_DIR (glance + phone-status + glance.yml + phone-status.to
 	else
 		warn "MOTOG8POWER_DNS_UI_PASSWORD not set - Glance dns-stats widget will not authenticate"
 	fi
-	for k in OPENOBSERVE_PUB_HOMELAB OPENOBSERVE_PUB_CADDY OPENOBSERVE_PUB_APPS OPENOBSERVE_PUB_ENGINE; do
+	for k in OPENOBSERVE_PUB_HOMELAB OPENOBSERVE_PUB_CADDY OPENOBSERVE_PUB_APPS OPENOBSERVE_PUB_ENGINE OPENOBSERVE_PUB_INFRA; do
 		if [[ -n "${!k:-}" ]]; then
 			printf '%s=%s\n' "$k" "${!k}" >>"$TMP/glance.env"
 		fi

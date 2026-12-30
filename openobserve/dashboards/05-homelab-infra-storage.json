@@ -1,0 +1,782 @@
+{
+  "version": 8,
+  "dashboardId": "homelab_infra_storage_v8",
+  "title": "Homelab Hosts & Storage",
+  "description": "Hardware telemetry and per-volume disk usage/I/O across Ryzen (C:, D:, I:, N:), Asus, DragonBoard, and Moto G8 Power",
+  "role": "",
+  "owner": "admin@local.arpa",
+  "created": "2026-12-30T00:00:00.000Z",
+  "variables": {
+    "list": [
+      {
+        "type": "query_values",
+        "name": "host_name",
+        "label": "Host",
+        "query_data": {
+          "stream_type": "metrics",
+          "query_type": "promql",
+          "stream": "system_cpu_logical_count",
+          "field": "host_name",
+          "max_record_size": 5000,
+          "filter": []
+        },
+        "value": "",
+        "options": [],
+        "multiSelect": true,
+        "selectAllValueForMultiSelect": "all",
+        "scope": "global"
+      }
+    ],
+    "showDynamicFilters": true
+  },
+  "tabs": [
+    {
+      "tabId": "storage",
+      "name": "Ryzen & All Disks",
+      "panels": [
+        {
+          "id": "st_ryzen_c",
+          "type": "gauge",
+          "title": "Ryzen C: (NVMe 930 GB)",
+          "description": "Windows system NVMe SSD usage %",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"C:\",state=\"used\"}) / sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"C:\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 1
+          }
+        },
+        {
+          "id": "st_ryzen_n",
+          "type": "gauge",
+          "title": "Ryzen N: (NAS 3.7 TB)",
+          "description": "WD Red Plus 4 TB NAS HDD usage %",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"N:\",state=\"used\"}) / sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"N:\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 2
+          }
+        },
+        {
+          "id": "st_ryzen_d",
+          "type": "gauge",
+          "title": "Ryzen D: (Pool 2.0 TB)",
+          "description": "dois-oitenta storage pool usage %",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"D:\",state=\"used\"}) / sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"D:\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 3
+          }
+        },
+        {
+          "id": "st_ryzen_i",
+          "type": "gauge",
+          "title": "Ryzen I: (USB 932 GB)",
+          "description": "Samsung M3 Portable USB HDD usage %",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"I:\",state=\"used\"}) / sum(system_filesystem_usage{host_name=\"ryzen\",mountpoint=\"I:\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 144,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 4
+          }
+        },
+        {
+          "id": "st_all_pct",
+          "type": "bar",
+          "title": "Disk Usage % \u2014 Every Homelab Volume",
+          "description": "Used percentage across all volumes on Ryzen, Asus, DragonBoard, and Moto G8 Power",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\",state=\"used\"}) / sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{host_name} {mountpoint}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 5
+          }
+        },
+        {
+          "id": "st_all_free",
+          "type": "bar",
+          "title": "Free Space Remaining by Volume",
+          "description": "Available capacity per volume across all hosts",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\",state=\"free\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{host_name} {mountpoint}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 6
+          }
+        },
+        {
+          "id": "st_ryzen_io",
+          "type": "line",
+          "title": "Ryzen Disk I/O by Drive (Read & Write)",
+          "description": "5m throughput per drive on Ryzen (C:, D:, I:, N:)",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bps",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (device, direction)(rate(system_disk_io{host_name=\"ryzen\",device!~\"HarddiskVolume.*\"}[5m]))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{device} ({direction})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 7
+          }
+        },
+        {
+          "id": "st_vol_table",
+          "type": "table",
+          "title": "All Volumes \u2014 Used vs Free Space",
+          "description": "Current used and free capacity across every homelab volume",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "promql_table_mode": "all"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (host_name, mountpoint, state)(system_filesystem_usage{host_name=~\"$host_name\",state=~\"used|free\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{host_name} {mountpoint} ({state})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 8
+          }
+        }
+      ]
+    },
+    {
+      "tabId": "hosts",
+      "name": "All Hosts (CPU, RAM, Net)",
+      "panels": [
+        {
+          "id": "hs_count",
+          "type": "metric",
+          "title": "Hosts Reporting",
+          "description": "Machines actively sending hostmetrics",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "count(count by (host_name)(last_over_time(system_cpu_load_average_15m{host_name=~\"$host_name\"}[10m])))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 1
+          }
+        },
+        {
+          "id": "hs_cores",
+          "type": "metric",
+          "title": "Total Homelab Cores",
+          "description": "Combined logical CPU cores across selected hosts",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(system_cpu_logical_count{host_name=~\"$host_name\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 2
+          }
+        },
+        {
+          "id": "hs_max_mem",
+          "type": "gauge",
+          "title": "Highest Host RAM %",
+          "description": "Peak memory utilization across selected hosts",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * max(system_memory_utilization{host_name=~\"$host_name\",state=\"used\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 3
+          }
+        },
+        {
+          "id": "hs_max_disk",
+          "type": "gauge",
+          "title": "Fullest Volume %",
+          "description": "Highest disk utilization across all volumes",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "max(100 * sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\",state=\"used\"}) / sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\"}))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 144,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 4
+          }
+        },
+        {
+          "id": "hs_mem_line",
+          "type": "line",
+          "title": "Memory Utilization (%) by Host",
+          "description": "Live RAM usage % across Ryzen, Asus, DragonBoard, and Moto G8 Power",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * system_memory_utilization{host_name=~\"$host_name\",state=\"used\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{host_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 5
+          }
+        },
+        {
+          "id": "hs_cpu_line",
+          "type": "line",
+          "title": "CPU Active Time (non-idle) by Host",
+          "description": "5m active CPU utilization across all hosts",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * sum by (host_name)(rate(system_cpu_time{host_name=~\"$host_name\",state!=\"idle\"}[5m])) / sum by (host_name)(rate(system_cpu_time{host_name=~\"$host_name\"}[5m]))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{host_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 6
+          }
+        },
+        {
+          "id": "hs_load",
+          "type": "line",
+          "title": "Load Average (1m) by Host",
+          "description": "1-minute system load / processor queue length",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 2,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "system_cpu_load_average_1m{host_name=~\"$host_name\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{host_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 7
+          }
+        },
+        {
+          "id": "hs_net",
+          "type": "line",
+          "title": "Network I/O Throughput by Host",
+          "description": "5m combined receive/transmit bandwidth per host",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bps",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (host_name, direction)(rate(system_network_io{host_name=~\"$host_name\"}[5m]))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{host_name} ({direction})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 8
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -90,6 +90,9 @@ pages:
                   - title: Homelab Command Center
                     url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_HOMELAB}
                     icon: mdi:monitor-dashboard
+                  - title: Homelab Hosts & Storage
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_INFRA}
+                    icon: mdi:harddisk
                   - title: Caddy Reverse Proxy
                     url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_CADDY}
                     icon: si:caddy
@@ -360,6 +363,9 @@ pages:
                   - title: Homelab Command Center
                     url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_HOMELAB}
                     icon: mdi:monitor-dashboard
+                  - title: Homelab Hosts & Storage
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_INFRA}
+                    icon: mdi:harddisk
                   - title: Caddy Reverse Proxy
                     url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_CADDY}
                     icon: si:caddy
