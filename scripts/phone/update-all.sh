@@ -4,7 +4,7 @@
 # Run from Termux:   ua     (or: updateall)
 # From the host:     adb shell su u0_a278 /data/data/com.termux/files/home/bin/ua
 #
-# Updates: Termux packages, AdGuard Home, Caddy, waxum, ai-memory, telegram-mcp, Dagu, process-compose, Magisk app.
+# Updates: Termux packages, AdGuard Home, Caddy, Glance, waxum, ai-memory, telegram-mcp, Dagu, process-compose, Magisk app.
 # Restarts: managed via process-compose.
 #
 # Repo configs (Caddyfile, dns-rewrites.conf, reservations) are applied from
@@ -34,6 +34,9 @@ export PATH
 log() { printf '==> %s\n' "$*" >&2; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
 asroot() { su -c "$*"; }
+pc() {
+	asroot "mkdir -p $PC_DIR/.config/process-compose $PC_DIR/tmp && XDG_CONFIG_HOME=$PC_DIR/.config TMPDIR=$PC_DIR/tmp $PC_DIR/process-compose $*"
+}
 
 usage() { sed -n '2,/^[^#]/p' "$0" | sed '$d'; }
 
@@ -125,10 +128,10 @@ if [ -n "$agh_latest" ] && [ "$agh_cur" != "$agh_latest" ]; then
 	if curl_gh -fL -o "$TMP/agh.tgz" \
 		"$GH/AdguardTeam/AdGuardHome/releases/download/$agh_latest/AdGuardHome_linux_arm64.tar.gz" &&
 		(cd "$TMP" && tar xzf agh.tgz); then
-		asroot "$PC_DIR/process-compose process stop adguardhome -p 9001" || pkill -x AdGuardHome || true
+		pc process stop adguardhome -p 9001 || pkill -x AdGuardHome || true
 		sleep 1
 		asroot "cp $TMP/AdGuardHome/AdGuardHome $AGH_DIR/AdGuardHome && chmod 755 $AGH_DIR/AdGuardHome"
-		asroot "$PC_DIR/process-compose process start adguardhome -p 9001" || true
+		pc process start adguardhome -p 9001 || true
 	else
 		warn "AdGuard Home download failed"
 	fi
@@ -146,15 +149,42 @@ if [ -n "$caddy_latest" ] && [ "$caddy_cur" != "$caddy_latest" ]; then
 	if curl_gh -fL -o "$TMP/caddy.tgz" \
 		"$GH/caddyserver/caddy/releases/download/$caddy_latest/$asset" &&
 		(cd "$TMP" && tar xzf caddy.tgz caddy); then
-		asroot "$PC_DIR/process-compose process stop caddy -p 9001" || pkill -x caddy || true
+		pc process stop caddy -p 9001 || pkill -x caddy || true
 		sleep 1
 		asroot "cp $TMP/caddy $CADDY_DIR/caddy && chmod 755 $CADDY_DIR/caddy"
-		asroot "$PC_DIR/process-compose process start caddy -p 9001" || true
+		pc process start caddy -p 9001 || true
 	else
 		warn "Caddy download failed"
 	fi
 else
 	log "Caddy up to date (${caddy_cur:-unknown})"
+fi
+
+# --- Glance ----------------------------------------------------------------
+log "checking Glance"
+GLANCE_DIR=/data/adb/glance
+if asroot "test -x $GLANCE_DIR/glance"; then
+	glance_cur="$(asroot "cat $GLANCE_DIR/VERSION" 2>/dev/null | head -1)"
+	glance_latest="$(latest_tag glanceapp/glance)"
+	if [ -n "$glance_latest" ] && [ "$glance_cur" != "$glance_latest" ]; then
+		log "Glance ${glance_cur:-unknown} -> $glance_latest"
+		if curl_gh -fL -o "$TMP/glance.tgz" \
+			"$GH/glanceapp/glance/releases/download/$glance_latest/glance-linux-arm64.tar.gz" &&
+			(cd "$TMP" && tar xzf glance.tgz glance); then
+			pc process stop glance -p 9001 || asroot "pkill -x glance" || true
+			sleep 1
+			asroot "cp $TMP/glance $GLANCE_DIR/glance && chmod 755 $GLANCE_DIR/glance"
+			printf '%s\n' "$glance_latest" >"$TMP/glance-version"
+			asroot "cp $TMP/glance-version $GLANCE_DIR/VERSION"
+			pc process start glance -p 9001 || true
+		else
+			warn "Glance download failed"
+		fi
+	else
+		log "Glance up to date (${glance_cur:-unknown})"
+	fi
+else
+	log "Glance not installed - skipping"
 fi
 
 # --- waxum -----------------------------------------------------------------
@@ -181,12 +211,12 @@ if asroot "test -f $WAXUM_DIR/.env"; then
 		if curl_gh -fL -o "$TMP/waxum.zip" "$art_url" &&
 			mkdir -p "$TMP/waxum-art" &&
 			unzip -o -q "$TMP/waxum.zip" -d "$TMP/waxum-art"; then
-			asroot "$PC_DIR/process-compose process stop waxum -p 9001" || asroot "pkill -x waxum" || true
+			pc process stop waxum -p 9001 || asroot "pkill -x waxum" || true
 			sleep 1
 			asroot "cp $TMP/waxum-art/waxum $WAXUM_DIR/waxum && chmod 755 $WAXUM_DIR/waxum"
 			printf '%s\n' "$waxum_latest" >"$TMP/waxum-version"
 			asroot "cp $TMP/waxum-version $WAXUM_DIR/VERSION"
-			asroot "$PC_DIR/process-compose process start waxum -p 9001" || true
+			pc process start waxum -p 9001 || true
 		else
 			warn "waxum download failed"
 		fi
@@ -215,12 +245,12 @@ if asroot "test -d $AI_MEMORY_DIR"; then
 			fi
 			if [ "$am_ok" = 1 ] && mkdir -p "$TMP/am" &&
 				tar xzf "$TMP/$am_asset" -C "$TMP/am"; then
-				asroot "$PC_DIR/process-compose process stop ai-memory -p 9001" || asroot "pkill -x ai-memory" || true
+				pc process stop ai-memory -p 9001 || asroot "pkill -x ai-memory" || true
 				sleep 1
 				asroot "cp $TMP/am/ai-memory $AI_MEMORY_DIR/ai-memory && chmod 755 $AI_MEMORY_DIR/ai-memory"
 				printf '%s\n' "$am_latest" >"$TMP/am-version"
 				asroot "cp $TMP/am-version $AI_MEMORY_DIR/VERSION"
-				asroot "$PC_DIR/process-compose process start ai-memory -p 9001" || true
+				pc process start ai-memory -p 9001 || true
 			else
 				warn "ai-memory install failed (checksum or extract)"
 			fi
@@ -242,7 +272,7 @@ log "checking telegram-mcp"
 TG_DIR=/data/adb/telegram-mcp
 if asroot "test -d $TG_DIR/.git"; then
 	if asroot "cd $TG_DIR && PATH=$PATH HOME=$TG_DIR git -c safe.directory=$TG_DIR pull --ff-only -q && PATH=$PATH HOME=$TG_DIR ANDROID_API_LEVEL=30 uv sync -q"; then
-		asroot "$PC_DIR/process-compose process restart telegram-mcp -p 9001" || true
+		pc process restart telegram-mcp -p 9001 || true
 		log "telegram-mcp updated and restarted"
 	else
 		warn "telegram-mcp update failed"
@@ -262,10 +292,10 @@ if asroot "test -x $DAGU_DIR/dagu"; then
 		if curl_gh -fL -o "$TMP/dagu.tgz" \
 			"$GH/dagu-org/dagu/releases/download/$dagu_latest/$asset" &&
 			(cd "$TMP" && tar xzf dagu.tgz dagu); then
-			asroot "$PC_DIR/process-compose process stop dagu -p 9001" || true
+			pc process stop dagu -p 9001 || true
 			sleep 1
 			asroot "cp $TMP/dagu $DAGU_DIR/dagu && chmod 755 $DAGU_DIR/dagu"
-			asroot "$PC_DIR/process-compose process start dagu -p 9001" || true
+			pc process start dagu -p 9001 || true
 		else
 			warn "Dagu download failed"
 		fi
@@ -277,7 +307,7 @@ fi
 # --- process-compose -------------------------------------------------------
 log "checking process-compose"
 if asroot "test -x $PC_DIR/process-compose"; then
-	pc_cur="v$(asroot "$PC_DIR/process-compose version" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+	pc_cur="v$(pc version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 	pc_latest="$(latest_tag F1bonacc1/process-compose)"
 	if [ -n "$pc_latest" ] && [ "$pc_cur" != "$pc_latest" ]; then
 		log "process-compose ${pc_cur:-unknown} -> $pc_latest"

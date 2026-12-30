@@ -38,7 +38,7 @@ adb_dev push "$REPO_ROOT/process-compose/process-compose.yaml" /data/local/tmp/p
 
 # Stop any standalone daemons or legacy /data/adb/supervisor instance.
 # Note: adb_root wraps the command in single quotes, so avoid single quotes inside.
-adb_root "mkdir -p $PC_DIR/logs
+adb_root "mkdir -p $PC_DIR/logs $PC_DIR/.config/process-compose $PC_DIR/tmp
   for pidf in $PC_DIR/process-compose.pid /data/adb/supervisor/process-compose.pid; do
     if [ -r \"\$pidf\" ]; then
       spid=\$(cat \"\$pidf\" 2>/dev/null)
