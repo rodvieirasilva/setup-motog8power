@@ -1,0 +1,6 @@
+{
+  "name": "waxum_log_error_alert",
+  "title": "Homelab WhatsApp Alert (Service Log Errors)",
+  "type": "http",
+  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"{status_dot} [{alert_status}] Error Log Spike: {group.process} on {group.host_name}\\nErrors in 5m: {alert_agg_value} (threshold > 20)\\nTime: {alert_trigger_time_str}\"}"
+}

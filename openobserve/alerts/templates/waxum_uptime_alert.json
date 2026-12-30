@@ -1,0 +1,6 @@
+{
+  "name": "waxum_uptime_alert",
+  "title": "Homelab WhatsApp Alert (HTTP Uptime)",
+  "type": "http",
+  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"{status_dot} [{alert_status}] HTTP Endpoint Down: {group.http_url}\\nHTTP 2xx/3xx status={alert_agg_value}\\nTime: {alert_trigger_time_str}\"}"
+}

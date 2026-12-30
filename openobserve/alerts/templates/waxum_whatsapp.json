@@ -1,6 +1,6 @@
 {
   "name": "waxum_whatsapp",
-  "title": "Homelab WhatsApp Alert",
+  "title": "Homelab WhatsApp Alert (General)",
   "type": "http",
-  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"@observe [{alert_status}] {alert_name} ({stream_name}): {alert_description}\"}"
+  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"{status_dot} [{alert_status}] {alert_name}\\nValue: {alert_agg_value}\\n{alert_description}\\nTime: {alert_trigger_time_str}\"}"
 }

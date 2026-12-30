@@ -194,40 +194,44 @@ if [[ -d "$ALERT_TPL_DIR" && -n "$waxum_group" ]]; then
 	done
 fi
 
-if [[ -n "$waxum_token" && -n "$waxum_group" ]]; then
-	jq -n \
-		--arg url "http://127.0.0.1:3451/api/v1/sessions/$waxum_session/messages/text" \
-		--arg auth "Bearer $waxum_token" \
-		'{
-			name: "waxum_whatsapp",
-			type: "http",
-			url: $url,
-			method: "post",
-			template: "waxum_whatsapp",
-			output_format: "json",
-			skip_tls_verify: false,
-			headers: {
-				"Authorization": $auth,
-				"Content-Type": "application/json"
-			}
-		}' >"$TMP/dest.json"
-	dcode="$(curl -s -o "$TMP/dest-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
-		-H 'Content-Type: application/json' \
-		--data-binary @"$TMP/dest.json" \
-		"$OO_URL/api/default/alerts/destinations")"
-	if [[ "$dcode" == "400" || "$dcode" == "409" ]]; then
-		dcode="$(curl -s -o "$TMP/dest-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+if [[ -n "$waxum_token" && -n "$waxum_group" && -d "$ALERT_TPL_DIR" ]]; then
+	for tf in "$ALERT_TPL_DIR"/*.json; do
+		dname="$(jq -r '.name' "$tf")"
+		jq -n \
+			--arg name "$dname" \
+			--arg url "http://127.0.0.1:3451/api/v1/sessions/$waxum_session/messages/text" \
+			--arg auth "Bearer $waxum_token" \
+			'{
+				name: $name,
+				type: "http",
+				url: $url,
+				method: "post",
+				template: $name,
+				output_format: "json",
+				skip_tls_verify: false,
+				headers: {
+					"Authorization": $auth,
+					"Content-Type": "application/json"
+				}
+			}' >"$TMP/dest.json"
+		dcode="$(curl -s -o "$TMP/dest-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
 			-H 'Content-Type: application/json' \
 			--data-binary @"$TMP/dest.json" \
-			"$OO_URL/api/default/alerts/destinations/waxum_whatsapp")"
-	fi
-	if [[ "$dcode" != "200" && "$dcode" != "201" ]]; then
-		warn "destination 'waxum_whatsapp' sync returned HTTP $dcode: $(head -c 200 "$TMP/dest-resp.txt")"
-	else
-		log "synced alert destination 'waxum_whatsapp'"
-	fi
+			"$OO_URL/api/default/alerts/destinations")"
+		if [[ "$dcode" == "400" || "$dcode" == "409" ]]; then
+			dcode="$(curl -s -o "$TMP/dest-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$TMP/dest.json" \
+				"$OO_URL/api/default/alerts/destinations/$dname")"
+		fi
+		if [[ "$dcode" != "200" && "$dcode" != "201" ]]; then
+			warn "destination '$dname' sync returned HTTP $dcode: $(head -c 200 "$TMP/dest-resp.txt")"
+		else
+			log "synced alert destination '$dname'"
+		fi
+	done
 else
-	warn "WAXUM_SUPERADMIN_TOKEN or WAXUM_ALERT_GROUP unavailable - skipping waxum_whatsapp destination"
+	warn "WAXUM_SUPERADMIN_TOKEN or WAXUM_ALERT_GROUP unavailable - skipping waxum destinations"
 fi
 
 # --- 4. Alert rules ----------------------------------------------------------
@@ -296,7 +300,7 @@ if [[ -d "$PIPE_DIR" ]]; then
 			pcode="$(curl -s -o "$TMP/pipe-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
 				-H 'Content-Type: application/json' \
 				--data-binary @"$TMP/pipe.json" \
-				"$OO_URL/api/default/pipelines/$pid")"
+				"$OO_URL/api/default/pipelines")"
 		else
 			log "creating pipeline '$pname'"
 			pcode="$(curl -s -o "$TMP/pipe-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \

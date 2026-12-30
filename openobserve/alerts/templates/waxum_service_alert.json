@@ -1,0 +1,6 @@
+{
+  "name": "waxum_service_alert",
+  "title": "Homelab WhatsApp Alert (Service Scrape)",
+  "type": "http",
+  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"{status_dot} [{alert_status}] Service Down: {group.service} on {group.host}\\nTarget: {group.instance} (up={alert_agg_value})\\nTime: {alert_trigger_time_str}\"}"
+}

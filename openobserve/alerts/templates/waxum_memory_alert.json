@@ -1,0 +1,6 @@
+{
+  "name": "waxum_memory_alert",
+  "title": "Homelab WhatsApp Alert (Host Memory)",
+  "type": "http",
+  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"{status_dot} [{alert_status}] High Memory: {group.host_name}\\nUsed: {alert_agg_value}% (threshold > 92%)\\nTime: {alert_trigger_time_str}\"}"
+}

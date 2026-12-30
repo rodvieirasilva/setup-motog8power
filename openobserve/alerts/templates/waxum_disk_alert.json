@@ -1,0 +1,6 @@
+{
+  "name": "waxum_disk_alert",
+  "title": "Homelab WhatsApp Alert (Disk Space)",
+  "type": "http",
+  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"{status_dot} [{alert_status}] Disk Critical: {group.host_name} ({group.mountpoint})\\nUsed: {alert_agg_value}% (threshold > 90%)\\nTime: {alert_trigger_time_str}\"}"
+}

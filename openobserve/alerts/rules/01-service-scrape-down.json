@@ -1,18 +1,20 @@
 {
   "name": "homelab_service_scrape_down",
-  "description": "A Prometheus-monitored homelab service (Caddy, Waxum, Dagu, Process WebUI, mymessages, smooth-iptv, rj-home-skill, OpenObserve) failed its scrape (up < 1).",
+  "description": "Per-service scrape alert: identifies the exact service, host, and target that failed Prometheus scrape (up < 1).",
   "stream_type": "metrics",
   "stream_name": "up",
   "is_real_time": false,
   "enabled": true,
+  "notify_on_recovery": true,
   "query_condition": {
     "type": "promql",
-    "promql": "up",
+    "promql": "min by (host, service, instance)(up)",
     "promql_condition": {
       "column": "value",
       "operator": "<",
       "value": 1
-    }
+    },
+    "promql_multi_alert": true
   },
   "trigger_condition": {
     "period": 5,
@@ -20,8 +22,8 @@
     "threshold": 1,
     "frequency": 2,
     "frequency_type": "minutes",
-    "silence": 30,
+    "silence": 60,
     "tolerance_in_secs": 120
   },
-  "destinations": ["waxum_whatsapp"]
+  "destinations": ["waxum_service_alert"]
 }

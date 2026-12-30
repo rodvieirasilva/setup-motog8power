@@ -1,18 +1,20 @@
 {
   "name": "homelab_high_memory_usage",
-  "description": "Host memory utilization exceeded 92% for 5 minutes on Ryzen, Asus, DragonBoard, or Moto G8 Power.",
+  "description": "Per-host memory utilization alert (> 92% for 5 minutes).",
   "stream_type": "metrics",
   "stream_name": "system_memory_utilization",
   "is_real_time": false,
   "enabled": true,
+  "notify_on_recovery": true,
   "query_condition": {
     "type": "promql",
-    "promql": "100 * system_memory_utilization{state=\"used\"}",
+    "promql": "max by (host_name)(100 * system_memory_utilization{state=\"used\"})",
     "promql_condition": {
       "column": "value",
       "operator": ">",
       "value": 92
-    }
+    },
+    "promql_multi_alert": true
   },
   "trigger_condition": {
     "period": 5,
@@ -23,5 +25,5 @@
     "silence": 60,
     "tolerance_in_secs": 300
   },
-  "destinations": ["waxum_whatsapp"]
+  "destinations": ["waxum_memory_alert"]
 }

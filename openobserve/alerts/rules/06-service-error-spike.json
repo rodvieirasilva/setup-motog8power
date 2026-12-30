@@ -1,0 +1,33 @@
+{
+  "name": "homelab_service_error_spike",
+  "description": "Per-service error log burst (> 20 real error/fatal logs in 5 minutes after stderr level normalization).",
+  "stream_type": "logs",
+  "stream_name": "homelab_logs",
+  "is_real_time": false,
+  "enabled": true,
+  "notify_on_recovery": true,
+  "query_condition": {
+    "type": "sql",
+    "sql": "SELECT host_name, process, count(*) AS err_count FROM \"homelab_logs\" WHERE level IN ('error', 'fatal') GROUP BY host_name, process",
+    "aggregation": {
+      "function": "count",
+      "field": "body",
+      "group_by": ["host_name", "process"],
+      "having": {
+        "column": "err_count",
+        "operator": ">",
+        "value": 20
+      },
+      "multi_alert": true
+    }
+  },
+  "trigger_condition": {
+    "period": 5,
+    "operator": ">=",
+    "threshold": 1,
+    "frequency": 5,
+    "frequency_type": "minutes",
+    "silence": 60
+  },
+  "destinations": ["waxum_log_error_alert"]
+}
