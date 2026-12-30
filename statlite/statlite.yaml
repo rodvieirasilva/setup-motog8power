@@ -1,0 +1,119 @@
+# StatLite config for the Moto G8 Power
+# Deployed to /data/adb/statlite/statlite.yaml by scripts/install/install-statlite.sh
+# UI: http://statlite.home.arpa (and motog8power.bicolor-goanna.ts.net:9464)
+
+server:
+  listen: "127.0.0.1:9090"
+
+storage:
+  sqlite_path: "/data/adb/statlite/statlite.sqlite"
+  # 30 days keeps SQLite small on /data while keeping a full month of history.
+  retention_days: 30
+
+polling:
+  interval: "60s"
+  timeout: "5s"
+
+targets:
+  # Self-monitoring: Moto G8 Power host CPU, RAM, disk, and StatLite SQLite health.
+  - name: "motog8power"
+    type: "statlite-metrics"
+    url: "http://127.0.0.1:9090/statlite/metrics"
+
+  # Caddy per-host HTTP metrics (requests, latency, 4xx, 5xx) for LAN services.
+  # Requires `metrics { per_host }` and `servers :80 { name lan_http }` in caddy/Caddyfile.
+  - name: "glance"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "home.arpa"
+    server: "lan_http"
+
+  - name: "adguard-ui"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "dns.home.arpa"
+    server: "lan_http"
+
+  - name: "vaultwarden"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "vault.home.arpa"
+    server: "lan_http"
+
+  - name: "waxum"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "waxum.home.arpa"
+    server: "lan_http"
+
+  - name: "mymessages"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "mymessages.home.arpa"
+    server: "lan_http"
+
+  - name: "smooth-iptv"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "iptv.home.arpa"
+    server: "lan_http"
+
+  - name: "alexa"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "alexa.home.arpa"
+    server: "lan_http"
+
+  - name: "dagu"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "jobs.home.arpa"
+    server: "lan_http"
+
+  - name: "process-webui"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "processes.home.arpa"
+    server: "lan_http"
+
+  - name: "ai-memory"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "memory.home.arpa"
+    server: "lan_http"
+
+  - name: "picoclaw"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "pico.home.arpa"
+    server: "lan_http"
+
+  - name: "telegram-mcp"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "telegram.home.arpa"
+    server: "lan_http"
+
+  - name: "tiviate"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "tiviate.home.arpa"
+    server: "lan_http"
+
+  - name: "vivo"
+    type: "caddy"
+    url: "http://127.0.0.1:2019/metrics"
+    host: "vivo.home.arpa"
+    server: "lan_http"
+
+  # Future remote host targets (once a remote StatLite or statlite-metrics/v1
+  # endpoint runs on each server):
+  # - name: "ryzen"
+  #   type: "statlite-metrics"
+  #   url: "http://ryzen.local:9090/statlite/metrics"
+  # - name: "dragonboard"
+  #   type: "statlite-metrics"
+  #   url: "http://dragonboard.local:9090/statlite/metrics"
+  # - name: "asus"
+  #   type: "statlite-metrics"
+  #   url: "http://asus.local:9090/statlite/metrics"

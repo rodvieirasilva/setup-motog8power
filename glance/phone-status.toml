@@ -124,6 +124,11 @@ host = "127.0.0.1"
 port = 8088
 
 [[services]]
+name = "StatLite"
+host = "127.0.0.1"
+port = 9090
+
+[[services]]
 name = "Vaultwarden"
 host = "127.0.0.1"
 port = 8222
@@ -185,6 +190,12 @@ name = "Dagu"
 source = "github"
 repo = "dagu-org/dagu"
 command = ["/data/adb/dagu/dagu", "version"]
+
+[[checks]]
+name = "StatLite"
+source = "github"
+repo = "PVRLabs/statlite"
+version_file = "/data/adb/statlite/VERSION"
 
 [[checks]]
 name = "process-compose"

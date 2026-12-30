@@ -18,7 +18,7 @@
 #        9451 pico       9452 glance     9453 status     9454 hermes
 #        9455 waha       9456 caddy      9457 proxy      9458 mymessages
 #        9459 svcs.nas   9460 dragonboard 9461 iptv       9462 alexa
-#        9463 tiviate
+#        9463 tiviate    9464 statlite
 #
 #   3. Tailscale Funnel (public internet -> port 443 on tailscale0 only)
 #      All :443 Caddy sites import (lan_bind) so Caddy binds only
@@ -30,6 +30,12 @@
 {
 	admin 127.0.0.1:2019 {
 		origins caddy.home.arpa motog8power.bicolor-goanna.ts.net 127.0.0.1:2019
+	}
+	metrics {
+		per_host
+	}
+	servers :80 {
+		name lan_http
 	}
 	http_port 80
 	https_port 443
@@ -173,6 +179,18 @@
 	reverse_proxy 192.168.15.211:8787 192.168.15.201:8787 {
 		lb_policy first
 		fail_duration 10s
+	}
+}
+
+(statlite) {
+	reverse_proxy 127.0.0.1:9090
+}
+
+(vivo) {
+	# Strip HSTS from the Vivo HGU so browsers don't force HTTPS on vivo.home.arpa.
+	reverse_proxy 192.168.15.1:80 {
+		header_up Host 192.168.15.1
+		header_down -Strict-Transport-Security
 	}
 }
 
@@ -419,6 +437,11 @@ https://motog8power.bicolor-goanna.ts.net:9463 {
 	import tiviate
 }
 
+https://motog8power.bicolor-goanna.ts.net:9464 {
+	import tailscale_cert
+	import statlite
+}
+
 # --- LAN: *.home.arpa (RFC 8375) and *.local ---------------------------------
 
 dns.home.arpa {
@@ -609,6 +632,36 @@ tiviate.home.arpa, tiviate.local {
 
 http://tiviate.home.arpa, http://tiviate.local {
 	import tiviate
+}
+
+statlite.home.arpa, statlite.local {
+	import lan_bind
+	tls internal
+	redir http://{host}{uri} 302
+}
+
+http://statlite.home.arpa, http://statlite.local {
+	import statlite
+}
+
+vivo.home.arpa, vivo.local {
+	import lan_bind
+	tls internal
+	redir http://{host}{uri} 302
+}
+
+http://vivo.home.arpa, http://vivo.local {
+	import vivo
+}
+
+glance.home.arpa, glance.local {
+	import lan_bind
+	tls internal
+	redir http://{host}{uri} 302
+}
+
+http://glance.home.arpa, http://glance.local {
+	import home
 }
 
 home.arpa, motog8power.home.arpa, local.home.arpa, lab.home.arpa, rj.home.lab {

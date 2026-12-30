@@ -193,6 +193,26 @@ processes:
       restart: always
       backoff_seconds: 5
 
+  statlite:
+    command: /data/adb/statlite/statlite --config /data/adb/statlite/statlite.yaml
+    working_dir: /data/adb/statlite
+    environment:
+      - HOME=/data/adb/statlite
+      - TMPDIR=/data/adb/statlite/tmp
+      - SSL_CERT_DIR=/system/etc/security/cacerts
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 9090
+        path: /healthz
+      initial_delay_seconds: 2
+      period_seconds: 5
+      timeout_seconds: 3
+      failure_threshold: 15
+    availability:
+      restart: always
+      backoff_seconds: 5
+
   battery-guard:
     command: /data/adb/battery-guard.sh
     availability:

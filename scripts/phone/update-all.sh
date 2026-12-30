@@ -4,7 +4,7 @@
 # Run from Termux:   ua     (or: updateall)
 # From the host:     adb shell su u0_a278 /data/data/com.termux/files/home/bin/ua
 #
-# Updates: Termux packages, AdGuard Home, Caddy, Glance, waxum, ai-memory, telegram-mcp, Dagu, process-compose, Magisk app.
+# Updates: Termux packages, AdGuard Home, Caddy, Glance, waxum, ai-memory, telegram-mcp, Dagu, StatLite, process-compose, Magisk app.
 # Restarts: managed via process-compose.
 #
 # Repo configs (Caddyfile, dns-rewrites.conf, reservations) are applied from
@@ -301,6 +301,40 @@ if asroot "test -x $DAGU_DIR/dagu"; then
 		fi
 	else
 		log "Dagu up to date (${dagu_cur:-unknown})"
+	fi
+fi
+
+# --- StatLite --------------------------------------------------------------
+log "checking StatLite"
+STATLITE_DIR=/data/adb/statlite
+if asroot "test -x $STATLITE_DIR/statlite"; then
+	sl_cur="$(asroot "cat $STATLITE_DIR/VERSION" 2>/dev/null | head -1)"
+	sl_latest="$(latest_tag PVRLabs/statlite)"
+	if [ -n "$sl_latest" ] && [ "$sl_cur" != "$sl_latest" ]; then
+		log "StatLite ${sl_cur:-unknown} -> $sl_latest"
+		sl_asset="statlite_${sl_latest#v}_linux_arm64.tar.gz"
+		sl_url="$GH/PVRLabs/statlite/releases/download/$sl_latest"
+		if curl_gh -fL -o "$TMP/$sl_asset" "$sl_url/$sl_asset" &&
+			curl_gh -fsSL -o "$TMP/$sl_asset.sha256" "$sl_url/$sl_asset.sha256"; then
+			sl_ok=1
+			if command -v sha256sum >/dev/null 2>&1; then
+				(cd "$TMP" && sha256sum -c "$sl_asset.sha256" >/dev/null) || sl_ok=0
+			fi
+			if [ "$sl_ok" = 1 ] && (cd "$TMP" && tar xzf "$sl_asset" statlite); then
+				pc process stop statlite -p 9001 || asroot "pkill -x statlite" || true
+				sleep 1
+				asroot "cp $TMP/statlite $STATLITE_DIR/statlite && chmod 755 $STATLITE_DIR/statlite"
+				printf '%s\n' "$sl_latest" >"$TMP/sl-version"
+				asroot "cp $TMP/sl-version $STATLITE_DIR/VERSION"
+				pc process start statlite -p 9001 || true
+			else
+				warn "StatLite install failed (checksum or extract)"
+			fi
+		else
+			warn "StatLite download failed"
+		fi
+	else
+		log "StatLite up to date (${sl_cur:-unknown})"
 	fi
 fi
 

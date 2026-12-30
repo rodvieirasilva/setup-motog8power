@@ -79,6 +79,9 @@ pages:
                   - title: Vaultwarden
                     url: http://vault.home.arpa
                     icon: si:bitwarden
+                  - title: StatLite
+                    url: http://statlite.home.arpa
+                    icon: mdi:chart-line
                   - title: Caddy admin
                     url: http://caddy.home.arpa/config/
                     icon: si:caddy
@@ -128,6 +131,11 @@ pages:
                 url: http://vault.home.arpa
                 check-url: http://127.0.0.1:8222/alive
                 icon: si:bitwarden
+                timeout: 5s
+              - title: StatLite
+                url: http://statlite.home.arpa
+                check-url: http://127.0.0.1:9090/healthz
+                icon: mdi:chart-line
                 timeout: 5s
               - title: Caddy admin
                 url: http://caddy.home.arpa/config/
