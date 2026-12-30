@@ -1,0 +1,67 @@
+# VictoriaMetrics vmagent scrape config for the homelab.
+# Deployed to /data/adb/openobserve/vmagent.yaml by scripts/install/install-openobserve.sh.
+# Scrapes Prometheus /metrics endpoints across the LAN and remote-writes them
+# into local OpenObserve (http://127.0.0.1:5080/api/default/prometheus/api/v1/write).
+
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+  external_labels:
+    env: homelab
+
+scrape_configs:
+  - job_name: caddy
+    static_configs:
+      - targets: ["127.0.0.1:2019"]
+        labels:
+          host: motog8power
+          service: caddy
+
+  - job_name: waxum
+    static_configs:
+      - targets: ["127.0.0.1:3451"]
+        labels:
+          host: motog8power
+          service: waxum
+
+  - job_name: dagu
+    static_configs:
+      - targets: ["127.0.0.1:8088"]
+        labels:
+          host: motog8power
+          service: dagu
+
+  - job_name: process-compose-webui
+    static_configs:
+      - targets: ["127.0.0.1:18081"]
+        labels:
+          host: motog8power
+          service: process-compose-webui
+
+  - job_name: openobserve
+    static_configs:
+      - targets: ["127.0.0.1:5080"]
+        labels:
+          host: motog8power
+          service: openobserve
+
+  - job_name: mymessages
+    static_configs:
+      - targets: ["192.168.15.18:8765"]
+        labels:
+          host: ryzen
+          service: mymessages
+
+  - job_name: smooth-iptv
+    static_configs:
+      - targets: ["192.168.15.96:8080"]
+        labels:
+          host: dragonboard
+          service: smooth-iptv
+
+  - job_name: rj-home-skill
+    static_configs:
+      - targets: ["192.168.15.8:8787"]
+        labels:
+          host: asus
+          service: rj-home-skill

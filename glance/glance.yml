@@ -82,6 +82,9 @@ pages:
                   - title: StatLite
                     url: http://statlite.home.arpa
                     icon: mdi:chart-line
+                  - title: OpenObserve
+                    url: http://observe.home.arpa
+                    icon: mdi:chart-areaspline
                   - title: Caddy admin
                     url: http://caddy.home.arpa/config/
                     icon: si:caddy
@@ -136,6 +139,11 @@ pages:
                 url: http://statlite.home.arpa
                 check-url: http://127.0.0.1:9090/healthz
                 icon: mdi:chart-line
+                timeout: 5s
+              - title: OpenObserve
+                url: http://observe.home.arpa
+                check-url: http://127.0.0.1:5080/healthz
+                icon: mdi:chart-areaspline
                 timeout: 5s
               - title: Caddy admin
                 url: http://caddy.home.arpa/config/

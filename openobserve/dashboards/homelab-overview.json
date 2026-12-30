@@ -1,0 +1,307 @@
+{
+  "version": 5,
+  "dashboardId": "homelab_overview_v1",
+  "title": "Homelab Overview",
+  "description": "Live Prometheus metrics scraped by vmagent from Moto G8 Power, Ryzen, DragonBoard, and Asus",
+  "role": "",
+  "owner": "admin@local.arpa",
+  "created": "2026-12-30T00:00:00.000Z",
+  "tabs": [
+    {
+      "tabId": "overview",
+      "name": "Overview",
+      "panels": [
+        {
+          "id": "panel_targets_up",
+          "type": "line",
+          "title": "Service Availability (up)",
+          "description": "1 = scrape UP, 0 = DOWN across all homelab services",
+          "layout": { "x": 0, "y": 0, "w": 6, "h": 6, "i": 1 },
+          "config": {
+            "show_legends": true,
+            "decimals": 0,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "step-end"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "up",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "up",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel_caddy_rps",
+          "type": "line",
+          "title": "Caddy LAN HTTP Requests / sec (by host)",
+          "description": "5m rate of requests proxied through Caddy on Moto G8 Power",
+          "layout": { "x": 6, "y": 0, "w": 6, "h": 6, "i": 2 },
+          "config": {
+            "show_legends": true,
+            "decimals": 2,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (host) (rate(caddy_http_requests_total[5m]))",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "caddy_http_requests_total",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel_process_rss",
+          "type": "line",
+          "title": "Service Memory RSS (MB)",
+          "description": "Resident memory of Prometheus-instrumented homelab services",
+          "layout": { "x": 0, "y": 6, "w": 6, "h": 6, "i": 3 },
+          "config": {
+            "show_legends": true,
+            "decimals": 1,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "process_resident_memory_bytes / 1048576",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "process_resident_memory_bytes",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel_openobserve_mem",
+          "type": "line",
+          "title": "OpenObserve Memory Budget Used (MB)",
+          "description": "Internal OpenObserve memory usage vs budget on Moto G8 Power",
+          "layout": { "x": 6, "y": 6, "w": 6, "h": 6, "i": 4 },
+          "config": {
+            "show_legends": true,
+            "decimals": 1,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "zo_memory_budget_used_bytes / 1048576",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "zo_memory_budget_used_bytes",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel_smooth_iptv",
+          "type": "line",
+          "title": "Smooth IPTV — Streams & Viewers (DragonBoard)",
+          "description": "Active viewers and stream counts on smooth-iptv",
+          "layout": { "x": 0, "y": 12, "w": 6, "h": 6, "i": 5 },
+          "config": {
+            "show_legends": true,
+            "decimals": 0,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "smooth_iptv_active_viewers",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "smooth_iptv_active_viewers",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            },
+            {
+              "query": "smooth_iptv_channels_total",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "smooth_iptv_channels_total",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel_waxum",
+          "type": "line",
+          "title": "Waxum WhatsApp Sessions & Sockets",
+          "description": "Live WhatsApp sessions and socket liveness on Moto G8 Power",
+          "layout": { "x": 6, "y": 12, "w": 6, "h": 6, "i": 6 },
+          "config": {
+            "show_legends": true,
+            "decimals": 0,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "step-end"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "waxum_sessions_live",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "waxum_sessions_live",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            },
+            {
+              "query": "waxum_session_socket_alive",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "waxum_session_socket_alive",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel_mymessages",
+          "type": "line",
+          "title": "mymessages HTTP Rate (Ryzen)",
+          "description": "5m HTTP request rate on Ryzen mymessages API",
+          "layout": { "x": 0, "y": 18, "w": 6, "h": 6, "i": 7 },
+          "config": {
+            "show_legends": true,
+            "decimals": 3,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(rate(mymessages_http_requests_total[5m]))",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "mymessages_http_requests_total",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        },
+        {
+          "id": "panel_alexa",
+          "type": "line",
+          "title": "Alexa Skill Requests & Streams (Asus)",
+          "description": "5m rate of Alexa requests and audio streams on rj-home-skill",
+          "layout": { "x": 6, "y": 18, "w": 6, "h": 6, "i": 8 },
+          "config": {
+            "show_legends": true,
+            "decimals": 3,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(rate(rj_home_alexa_requests_total[5m]))",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "rj_home_alexa_requests_total",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            },
+            {
+              "query": "sum(rate(rj_home_stream_requests_total[5m]))",
+              "customQuery": true,
+              "config": { "promql_legend": "", "layer_type": "scatter", "weight_fixed": 1 },
+              "fields": {
+                "stream": "rj_home_stream_requests_total",
+                "stream_type": "metrics",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": { "filterType": "group", "logicalOperator": "AND", "conditions": [] }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -213,6 +213,61 @@ processes:
       restart: always
       backoff_seconds: 5
 
+  openobserve:
+    command: >-
+      /system/bin/sh -c 'export HOME=/data/adb/openobserve;
+      export SSL_CERT_DIR=/system/etc/security/cacerts;
+      set -a;
+      [ -f /data/adb/openobserve/env.defaults ] && . /data/adb/openobserve/env.defaults;
+      [ -f /data/adb/openobserve/.env ] && . /data/adb/openobserve/.env;
+      set +a;
+      exec /data/adb/openobserve/openobserve'
+    working_dir: /data/adb/openobserve
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 5080
+        path: /healthz
+      initial_delay_seconds: 3
+      period_seconds: 5
+      timeout_seconds: 3
+      failure_threshold: 20
+    availability:
+      restart: always
+      backoff_seconds: 5
+
+  vmagent:
+    command: >-
+      /system/bin/sh -c 'export HOME=/data/adb/openobserve;
+      export TMPDIR=/data/adb/openobserve/tmp;
+      export SSL_CERT_DIR=/system/etc/security/cacerts;
+      email=$(sed -n "s/^ZO_ROOT_USER_EMAIL=//p" /data/adb/openobserve/.env 2>/dev/null | head -1);
+      exec /data/adb/openobserve/vmagent
+      -httpListenAddr=127.0.0.1:8429
+      -promscrape.config=/data/adb/openobserve/vmagent.yaml
+      -remoteWrite.url=http://127.0.0.1:5080/api/default/prometheus/api/v1/write
+      -remoteWrite.basicAuth.username="$email"
+      -remoteWrite.basicAuth.passwordFile=/data/adb/openobserve/.password
+      -remoteWrite.tmpDataPath=/data/adb/openobserve/vmagent-data
+      -remoteWrite.maxDiskUsagePerURL=64MB
+      -memory.allowedPercent=10'
+    working_dir: /data/adb/openobserve
+    depends_on:
+      openobserve:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8429
+        path: /health
+      initial_delay_seconds: 2
+      period_seconds: 5
+      timeout_seconds: 3
+      failure_threshold: 15
+    availability:
+      restart: always
+      backoff_seconds: 5
+
   battery-guard:
     command: /data/adb/battery-guard.sh
     availability:

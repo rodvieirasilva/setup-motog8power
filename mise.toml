@@ -175,6 +175,10 @@ run = "./scripts/install/install-dagu.sh"
 description = "Install/update StatLite monitoring and config on the phone"
 run = "./scripts/install/install-statlite.sh"
 
+[tasks.openobserve-install]
+description = "Install/update OpenObserve + vmagent observability stack on the phone"
+run = "./scripts/install/install-openobserve.sh"
+
 [tasks.vaultwarden-build]
 description = "Cross-build Vaultwarden + fetch the web vault for the phone"
 run = "./scripts/build/build-vaultwarden.sh"

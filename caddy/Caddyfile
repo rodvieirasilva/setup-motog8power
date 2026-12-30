@@ -18,7 +18,7 @@
 #        9451 pico       9452 glance     9453 status     9454 hermes
 #        9455 waha       9456 caddy      9457 proxy      9458 mymessages
 #        9459 svcs.nas   9460 dragonboard 9461 iptv       9462 alexa
-#        9463 tiviate    9464 statlite
+#        9463 tiviate    9464 statlite   9465 observe
 #
 #   3. Tailscale Funnel (public internet -> port 443 on tailscale0 only)
 #      All :443 Caddy sites import (lan_bind) so Caddy binds only
@@ -184,6 +184,10 @@
 
 (statlite) {
 	reverse_proxy 127.0.0.1:9090
+}
+
+(openobserve) {
+	reverse_proxy 127.0.0.1:5080
 }
 
 (vivo) {
@@ -448,6 +452,11 @@ https://motog8power.bicolor-goanna.ts.net:9464 {
 	import statlite
 }
 
+https://motog8power.bicolor-goanna.ts.net:9465 {
+	import tailscale_cert
+	import openobserve
+}
+
 # --- LAN: *.home.arpa (RFC 8375) and *.local ---------------------------------
 
 dns.home.arpa {
@@ -648,6 +657,16 @@ statlite.home.arpa, statlite.local {
 
 http://statlite.home.arpa, http://statlite.local {
 	import statlite
+}
+
+observe.home.arpa, observe.local, openobserve.home.arpa, openobserve.local {
+	import lan_bind
+	tls internal
+	redir http://{host}{uri} 302
+}
+
+http://observe.home.arpa, http://observe.local, http://openobserve.home.arpa, http://openobserve.local {
+	import openobserve
 }
 
 vivo.home.arpa, vivo.local {
