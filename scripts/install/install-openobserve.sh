@@ -106,6 +106,17 @@ fi
 adb_dev push "$ENV_DEFAULTS" /data/local/tmp/oo-env.defaults >/dev/null
 adb_dev push "$VMA_CONFIG" /data/local/tmp/vmagent.yaml >/dev/null
 
+# If OPENOBSERVE_USER / OPENOBSERVE_PASSWORD are set in .env or ~/.credentials,
+# deploy them to root-only /data/adb/openobserve/.env (outside git).
+if [[ -n "${OPENOBSERVE_PASSWORD:-}" ]]; then
+	(
+		umask 077
+		printf 'ZO_ROOT_USER_EMAIL=%s\nZO_ROOT_USER_PASSWORD=%s\n' \
+			"${OPENOBSERVE_USER:-admin@local.arpa}" "$OPENOBSERVE_PASSWORD" >"$TMP/oo.env"
+	)
+	adb_dev push "$TMP/oo.env" /data/local/tmp/oo.env >/dev/null
+fi
+
 cat >"$TMP/setup-env.sh" <<EOF
 #!/system/bin/sh
 set -e
@@ -114,9 +125,13 @@ cp /data/local/tmp/oo-env.defaults $DIR/env.defaults
 cp /data/local/tmp/vmagent.yaml $DIR/vmagent.yaml
 chmod 644 $DIR/env.defaults $DIR/vmagent.yaml
 rm -f /data/local/tmp/oo-env.defaults /data/local/tmp/vmagent.yaml
-if [ ! -f $DIR/.env ]; then
+if [ -f /data/local/tmp/oo.env ]; then
+  cp /data/local/tmp/oo.env $DIR/.env
+  chmod 600 $DIR/.env
+  rm -f /data/local/tmp/oo.env
+elif [ ! -f $DIR/.env ]; then
   pw="Aa1!\$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-  printf 'ZO_ROOT_USER_EMAIL=admin@local.arpa\nZO_ROOT_USER_PASSWORD=%s\n' "\$pw" > $DIR/.env
+  printf 'ZO_ROOT_USER_EMAIL=%s\nZO_ROOT_USER_PASSWORD=%s\n' '${OPENOBSERVE_USER:-admin@local.arpa}' "\$pw" > $DIR/.env
   chmod 600 $DIR/.env
 fi
 pw=\$(sed -n 's/^ZO_ROOT_USER_PASSWORD=//p' $DIR/.env | head -1)
