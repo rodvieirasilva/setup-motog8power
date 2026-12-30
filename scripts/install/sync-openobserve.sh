@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# Sync all OpenObserve v8 dashboard JSON files in openobserve/dashboards/ to
-# the phone's OpenObserve instance, ensure each has a no-login public link
-# ("glance-public"), and push the resulting slugs to /data/adb/glance/.env
-# (and local gitignored .env) so Glance links work without logging in.
+# Sync ALL OpenObserve as-code resources to the Moto G8 Power instance:
+#   1. All v8 dashboards in openobserve/dashboards/*.json
+#   2. No-login public links for Glance (/data/adb/glance/.env + local .env)
+#   3. Alert template(s) in openobserve/alerts/templates/*.json
+#   4. Waxum WhatsApp alert destination (credentials from .env / ~/.credentials)
+#   5. All alert rules in openobserve/alerts/rules/*.json
 #
-# Usage: ./scripts/install/sync-openobserve-dashboards.sh
+# Idempotent: safe to run on a fresh install or repeatedly after edits.
+# Usage: ./scripts/install/sync-openobserve.sh
 
 source "$(dirname "$0")/../lib.sh"
 
 require_cmd curl jq
 
 DASH_DIR="$REPO_ROOT/openobserve/dashboards"
+ALERT_TPL_DIR="$REPO_ROOT/openobserve/alerts/templates"
+ALERT_RULE_DIR="$REPO_ROOT/openobserve/alerts/rules"
+
 [[ -d "$DASH_DIR" ]] || die "missing $DASH_DIR"
 
 OO_URL="${OPENOBSERVE_URL:-http://observe.home.arpa}"
@@ -34,6 +40,7 @@ AUTH_CONF="$TMP/curl-auth.conf"
 	printf 'user = "%s:%s"\n' "$OO_USER" "$OO_PASS" >"$AUTH_CONF"
 )
 
+# --- 1. Dashboards + no-login public links -----------------------------------
 existing="$(curl -fsSL --config "$AUTH_CONF" "$OO_URL/api/default/dashboards")"
 
 # Remove superseded legacy starter dashboard if still present.
@@ -58,6 +65,7 @@ env_key_for_file() {
 	03-*) echo "OPENOBSERVE_PUB_APPS" ;;
 	04-*) echo "OPENOBSERVE_PUB_ENGINE" ;;
 	05-*) echo "OPENOBSERVE_PUB_INFRA" ;;
+	06-*) echo "OPENOBSERVE_PUB_UPTIME" ;;
 	*) echo "" ;;
 	esac
 }
@@ -67,7 +75,7 @@ for f in "${files[@]}"; do
 	cur_id="$(printf '%s' "$existing" | jq -r --arg t "$title" '.dashboards[] | select((.v8 // .v7 // .v6 // .v5) != null and (.v8 // .v7 // .v6 // .v5).title == $t) | (.v8 // .v7 // .v6 // .v5).dashboardId' | head -1)"
 	cur_hash="$(printf '%s' "$existing" | jq -r --arg t "$title" '.dashboards[] | select((.v8 // .v7 // .v6 // .v5) != null and (.v8 // .v7 // .v6 // .v5).title == $t) | .hash // empty' | head -1)"
 	if [[ -n "$cur_id" ]]; then
-		log "updating dashboard '$title' ($cur_id) from $(basename "$f")"
+		log "updating dashboard '$title' ($cur_id)"
 		jq --arg id "$cur_id" '.dashboardId = $id' "$f" >"$TMP/payload.json"
 		code="$(curl -s -o "$TMP/resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
 			-H 'Content-Type: application/json' \
@@ -75,7 +83,7 @@ for f in "${files[@]}"; do
 			"$OO_URL/api/default/dashboards/$cur_id?folder=default&hash=$cur_hash")"
 		dash_id="$cur_id"
 	else
-		log "creating dashboard '$title' from $(basename "$f")"
+		log "creating dashboard '$title'"
 		code="$(curl -s -o "$TMP/resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
 			-H 'Content-Type: application/json' \
 			--data-binary @"$f" \
@@ -86,7 +94,6 @@ for f in "${files[@]}"; do
 		die "failed syncing '$title' (HTTP $code): $(head -c 300 "$TMP/resp.txt")"
 	fi
 
-	# Ensure a no-login public link exists for this dashboard.
 	env_key="$(env_key_for_file "$f")"
 	if [[ -n "$env_key" && -n "$dash_id" ]]; then
 		links="$(curl -fsSL --config "$AUTH_CONF" "$OO_URL/api/default/dashboards/$dash_id/public_links")"
@@ -117,14 +124,12 @@ for f in "${files[@]}"; do
 			fi
 			slug="$(jq -r '.slug // empty' "$TMP/link-resp.txt")"
 			log "created public link for '$title'"
-		else
-			log "reusing existing public link for '$title'"
 		fi
 		[[ -n "$slug" ]] && printf '%s=%s\n' "$env_key" "$slug" >>"$PUB_ENV"
 	fi
 done
 
-# Sync public link slugs to local gitignored .env and phone /data/adb/glance/.env.
+# --- 2. Sync Glance public dashboard slugs -----------------------------------
 if [[ -s "$PUB_ENV" ]]; then
 	if [[ -f "$ENV_FILE" ]]; then
 		grep -v '^OPENOBSERVE_PUB_' "$ENV_FILE" >"$TMP/local.env" || true
@@ -155,4 +160,97 @@ EOF
 	log "updated Glance public dashboard slugs in /data/adb/glance/.env and restarted Glance"
 fi
 
-log "synced ${#files[@]} OpenObserve dashboards -> $OO_URL/web/dashboards"
+# --- 3. Alert templates + Waxum WhatsApp destination -------------------------
+waxum_token="${WAXUM_SUPERADMIN_TOKEN:-}"
+waxum_group="${WAXUM_ALERT_GROUP:-${MAIL_ALERT_GROUP:-}}"
+waxum_session="${WAXUM_SESSION:-rodrigo}"
+if [[ -z "$waxum_group" ]]; then
+	connect
+	waxum_group="$(adb_root "cat /data/adb/mailbackup/bin/alert-send.sh" 2>/dev/null | sed -n 's/.*MAIL_ALERT_GROUP:-\([^}]*\)}.*/\1/p' | head -1 | tr -d '\r')"
+fi
+
+if [[ -d "$ALERT_TPL_DIR" && -n "$waxum_group" ]]; then
+	for tf in "$ALERT_TPL_DIR"/*.json; do
+		tname="$(jq -r '.name' "$tf")"
+		sed "s|__WAXUM_ALERT_GROUP__|$waxum_group|g" "$tf" >"$TMP/tpl.json"
+		tcode="$(curl -s -o "$TMP/tpl-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
+			-H 'Content-Type: application/json' \
+			--data-binary @"$TMP/tpl.json" \
+			"$OO_URL/api/default/alerts/templates")"
+		if [[ "$tcode" == "400" || "$tcode" == "409" ]]; then
+			tcode="$(curl -s -o "$TMP/tpl-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$TMP/tpl.json" \
+				"$OO_URL/api/default/alerts/templates/$tname")"
+		fi
+		if [[ "$tcode" != "200" && "$tcode" != "201" ]]; then
+			warn "alert template '$tname' sync returned HTTP $tcode: $(head -c 200 "$TMP/tpl-resp.txt")"
+		else
+			log "synced alert template '$tname'"
+		fi
+	done
+fi
+
+if [[ -n "$waxum_token" && -n "$waxum_group" ]]; then
+	jq -n \
+		--arg url "http://127.0.0.1:3451/api/v1/sessions/$waxum_session/messages/text" \
+		--arg auth "Bearer $waxum_token" \
+		'{
+			name: "waxum_whatsapp",
+			type: "http",
+			url: $url,
+			method: "post",
+			template: "waxum_whatsapp",
+			output_format: "json",
+			skip_tls_verify: false,
+			headers: {
+				"Authorization": $auth,
+				"Content-Type": "application/json"
+			}
+		}' >"$TMP/dest.json"
+	dcode="$(curl -s -o "$TMP/dest-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
+		-H 'Content-Type: application/json' \
+		--data-binary @"$TMP/dest.json" \
+		"$OO_URL/api/default/alerts/destinations")"
+	if [[ "$dcode" == "400" || "$dcode" == "409" ]]; then
+		dcode="$(curl -s -o "$TMP/dest-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+			-H 'Content-Type: application/json' \
+			--data-binary @"$TMP/dest.json" \
+			"$OO_URL/api/default/alerts/destinations/waxum_whatsapp")"
+	fi
+	if [[ "$dcode" != "200" && "$dcode" != "201" ]]; then
+		warn "destination 'waxum_whatsapp' sync returned HTTP $dcode: $(head -c 200 "$TMP/dest-resp.txt")"
+	else
+		log "synced alert destination 'waxum_whatsapp'"
+	fi
+else
+	warn "WAXUM_SUPERADMIN_TOKEN or WAXUM_ALERT_GROUP unavailable - skipping waxum_whatsapp destination"
+fi
+
+# --- 4. Alert rules ----------------------------------------------------------
+if [[ -d "$ALERT_RULE_DIR" ]]; then
+	existing_alerts="$(curl -fsSL --config "$AUTH_CONF" "$OO_URL/api/v2/default/alerts")"
+	rule_files=("$ALERT_RULE_DIR"/*.json)
+	for rf in "${rule_files[@]}"; do
+		aname="$(jq -r '.name' "$rf")"
+		aid="$(printf '%s' "$existing_alerts" | jq -r --arg n "$aname" '(.list // .)[] | select(.name == $n) | .alert_id // .id // empty' | head -1)"
+		if [[ -n "$aid" ]]; then
+			log "updating alert '$aname' ($aid)"
+			acode="$(curl -s -o "$TMP/alert-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$rf" \
+				"$OO_URL/api/v2/default/alerts/$aid?folder=default")"
+		else
+			log "creating alert '$aname'"
+			acode="$(curl -s -o "$TMP/alert-resp.txt" -w '%{http_code}' -X POST --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$rf" \
+				"$OO_URL/api/v2/default/alerts?folder=default")"
+		fi
+		if [[ "$acode" != "200" && "$acode" != "201" ]]; then
+			warn "alert '$aname' sync returned HTTP $acode: $(head -c 250 "$TMP/alert-resp.txt")"
+		fi
+	done
+fi
+
+log "OpenObserve as-code sync complete (${#files[@]} dashboards + alerts) -> $OO_URL"

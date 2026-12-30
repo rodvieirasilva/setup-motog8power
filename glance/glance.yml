@@ -102,6 +102,9 @@ pages:
                   - title: OpenObserve & Phone Internals
                     url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_ENGINE}
                     icon: mdi:chip
+                  - title: Logs, Traces & HTTP Uptime
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_UPTIME}
+                    icon: mdi:radar
                   - title: OpenObserve Admin
                     url: http://observe.home.arpa
                     icon: mdi:chart-areaspline
@@ -375,6 +378,9 @@ pages:
                   - title: OpenObserve & Phone Internals
                     url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_ENGINE}
                     icon: mdi:chip
+                  - title: Logs, Traces & HTTP Uptime
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_UPTIME}
+                    icon: mdi:radar
                   - title: OpenObserve Admin UI
                     url: http://observe.home.arpa
                     icon: mdi:chart-areaspline

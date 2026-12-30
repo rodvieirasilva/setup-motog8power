@@ -1,0 +1,27 @@
+{
+  "name": "homelab_http_uptime_failure",
+  "description": "One of the 12 core homelab HTTP health endpoints probed by otelcol-host failed to return HTTP 2xx/3xx.",
+  "stream_type": "metrics",
+  "stream_name": "httpcheck_status",
+  "is_real_time": false,
+  "enabled": true,
+  "query_condition": {
+    "type": "promql",
+    "promql": "max by (http_url)(httpcheck_status{http_status_class=~\"2xx|3xx\"})",
+    "promql_condition": {
+      "column": "value",
+      "operator": "<",
+      "value": 1
+    }
+  },
+  "trigger_condition": {
+    "period": 5,
+    "operator": ">=",
+    "threshold": 1,
+    "frequency": 2,
+    "frequency_type": "minutes",
+    "silence": 30,
+    "tolerance_in_secs": 60
+  },
+  "destinations": ["waxum_whatsapp"]
+}

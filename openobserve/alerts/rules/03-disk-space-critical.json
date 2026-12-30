@@ -1,0 +1,26 @@
+{
+  "name": "homelab_disk_space_critical",
+  "description": "A volume on Ryzen (C:, D:, I:, N:), Asus (/), DragonBoard (/, /srv/data), or Moto G8 Power (/data) exceeded 90% utilization.",
+  "stream_type": "metrics",
+  "stream_name": "system_filesystem_usage",
+  "is_real_time": false,
+  "enabled": true,
+  "query_condition": {
+    "type": "promql",
+    "promql": "100 * sum by (host_name, mountpoint)(system_filesystem_usage{state=\"used\"}) / sum by (host_name, mountpoint)(system_filesystem_usage)",
+    "promql_condition": {
+      "column": "value",
+      "operator": ">",
+      "value": 90
+    }
+  },
+  "trigger_condition": {
+    "period": 10,
+    "operator": ">=",
+    "threshold": 1,
+    "frequency": 15,
+    "frequency_type": "minutes",
+    "silence": 360
+  },
+  "destinations": ["waxum_whatsapp"]
+}

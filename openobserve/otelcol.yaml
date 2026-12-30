@@ -1,8 +1,13 @@
-# OpenTelemetry hostmetrics collector config for the Moto G8 Power.
+# OpenTelemetry collector config for the Moto G8 Power.
 # Deployed to /data/adb/openobserve/otelcol.yaml by scripts/install/install-openobserve.sh.
-# Populates OpenObserve -> Infrastructure -> Hosts as "motog8power".
 #
-# OPENOBSERVE_AUTH_B64 is injected at runtime from root-only /data/adb/openobserve/.env.
+# Pipelines:
+#   1. metrics/hostmetrics  -> OpenObserve Infrastructure -> Hosts ("motog8power")
+#   2. metrics/httpcheck    -> Synthetic HTTP uptime & latency for 12 homelab services
+#   3. logs/process_compose -> Structured JSON logs from process-compose.log -> homelab_logs
+#   4. traces/otlp          -> Local OTLP HTTP relay (127.0.0.1:4318) -> OpenObserve Traces
+#
+# OPENOBSERVE_AUTH_B64 is injected at runtime from root-only /data/adb/openobserve/.auth_b64.
 
 extensions:
   health_check:
@@ -36,13 +41,61 @@ receivers:
           interfaces: ["^lo$", "^dummy.*", "^rmnet.*", "^p2p.*", "^r_rmnet.*"]
           match_type: regexp
 
+  httpcheck:
+    collection_interval: 30s
+    targets:
+      - endpoint: http://127.0.0.1:8085/
+        method: GET
+      - endpoint: http://127.0.0.1:3000/
+        method: GET
+      - endpoint: http://127.0.0.1:8222/alive
+        method: GET
+      - endpoint: http://127.0.0.1:8088/api/v1/health
+        method: GET
+      - endpoint: http://127.0.0.1:18081/readyz
+        method: GET
+      - endpoint: http://127.0.0.1:3451/health
+        method: GET
+      - endpoint: http://127.0.0.1:49374/healthz
+        method: GET
+      - endpoint: http://127.0.0.1:9090/healthz
+        method: GET
+      - endpoint: http://127.0.0.1:5080/healthz
+        method: GET
+      - endpoint: http://192.168.15.18:8765/health
+        method: GET
+      - endpoint: http://192.168.15.96:8080/healthz
+        method: GET
+      - endpoint: http://192.168.15.8:8787/healthz
+        method: GET
+
+  filelog/process_compose:
+    include:
+      - /data/adb/process-compose/logs/process-compose.log
+    start_at: end
+    poll_interval: 2s
+    operators:
+      - type: json_parser
+        parse_from: body
+        on_error: drop
+      # Drop OpenObserve's own log lines to avoid an ingestion feedback loop.
+      - type: filter
+        expr: 'attributes.process == "openobserve" or attributes.process == "otelcol-host"'
+      - type: move
+        from: attributes.message
+        to: body
+        if: 'attributes.message != nil'
+
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+
 processors:
   memory_limiter:
     check_interval: 5s
     limit_mib: 64
     spike_limit_mib: 16
-  # Android's os.Hostname() returns "localhost"; set explicit host identity so
-  # OpenObserve Infrastructure -> Hosts displays "motog8power" (Linux / arm64).
   resource/host:
     attributes:
       - key: host.name
@@ -74,6 +127,12 @@ exporters:
       Authorization: "Basic ${env:OPENOBSERVE_AUTH_B64}"
       stream-name: default
     compression: gzip
+  otlphttp/openobserve_logs:
+    endpoint: http://127.0.0.1:5080/api/default
+    headers:
+      Authorization: "Basic ${env:OPENOBSERVE_AUTH_B64}"
+      stream-name: homelab_logs
+    compression: gzip
 
 service:
   extensions: [health_check]
@@ -84,6 +143,14 @@ service:
       level: none
   pipelines:
     metrics/hostmetrics:
-      receivers: [hostmetrics]
+      receivers: [hostmetrics, httpcheck]
       processors: [memory_limiter, resource/host, batch]
+      exporters: [otlphttp/openobserve]
+    logs/homelab:
+      receivers: [filelog/process_compose, otlp]
+      processors: [memory_limiter, resource/host, batch]
+      exporters: [otlphttp/openobserve_logs]
+    traces/homelab:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
       exporters: [otlphttp/openobserve]

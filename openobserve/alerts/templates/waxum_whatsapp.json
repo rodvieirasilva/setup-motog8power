@@ -1,0 +1,6 @@
+{
+  "name": "waxum_whatsapp",
+  "title": "Homelab WhatsApp Alert",
+  "type": "http",
+  "body": "{\"to\": \"__WAXUM_ALERT_GROUP__\", \"text\": \"@observe [{alert_status}] {alert_name} ({stream_name}): {alert_description}\"}"
+}

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Build the minimal OpenTelemetry hostmetrics collector (otelcol-host) for the
-# Moto G8 Power from the pinned opentelemetry-collector submodule.
+# Build the minimal OpenTelemetry collector (otelcol-host) from the pinned
+# opentelemetry-collector submodule.
 #
-# Builds OpenTelemetry Collector Builder (ocb) from
-# submodules/opentelemetry-collector/cmd/builder, then cross-compiles
-# openobserve/otelcol-manifest.yaml as a static linux/arm64 binary (~37 MB).
+# Includes: hostmetrics, filelog, httpcheck, otlp (127.0.0.1:4318), resource,
+# memory_limiter, batch, otlphttp, health_check.
 #
 # Source: submodules/opentelemetry-collector (git submodule)
-# Output: .build/openobserve/otelcol-host
-#         .build/openobserve/OTELCOL_VERSION
+# Output: .build/openobserve/otelcol-host          (linux/arm64, default)
+#         .build/openobserve/otelcol-host-amd64    (when TARGET=linux/amd64)
+#         .build/openobserve/otelcol-host.exe      (when TARGET=windows/amd64)
 #
-# Requires: go.
+# Usage: ./scripts/build/build-otelcol.sh [linux/arm64|linux/amd64|windows/amd64|all]
 
 set -euo pipefail
 
@@ -18,6 +18,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$REPO_ROOT/submodules/opentelemetry-collector"
 MANIFEST="$REPO_ROOT/openobserve/otelcol-manifest.yaml"
 OUT="$REPO_ROOT/.build/openobserve"
+TARGET="${1:-linux/arm64}"
 
 log() { printf '==> %s\n' "$*"; }
 
@@ -35,16 +36,41 @@ git -C "$REPO_ROOT" submodule update --init submodules/opentelemetry-collector
 
 mkdir -p "$OUT"
 
-log "building ocb from submodules/opentelemetry-collector/cmd/builder"
-(cd "$SRC/cmd/builder" && go build -o "$OUT/ocb" .)
+if [[ ! -x "$OUT/ocb" ]]; then
+	log "building ocb from submodules/opentelemetry-collector/cmd/builder"
+	(cd "$SRC/cmd/builder" && go build -o "$OUT/ocb" .)
+fi
 
-log "cross-compiling otelcol-host (linux/arm64, static)"
-(cd "$REPO_ROOT" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 "$OUT/ocb" --config="$MANIFEST" --ldflags="-s -w")
+build_one() {
+	local goos="$1" goarch="$2" dst="$3" ext=""
+	[[ "$goos" == "windows" ]] && ext=".exe"
+	log "cross-compiling otelcol-host ($goos/$goarch, static)"
+	(cd "$REPO_ROOT" && CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" "$OUT/ocb" --config="$MANIFEST" --ldflags="-s -w")
+	cp "$OUT/otelcol-src/otelcol-host$ext" "$dst"
+	[[ "$goos" != "windows" ]] && chmod 755 "$dst"
+	log "built: $dst"
+}
 
-cp "$OUT/otelcol-src/otelcol-host" "$OUT/otelcol-host"
-chmod 755 "$OUT/otelcol-host"
+case "$TARGET" in
+linux/arm64)
+	build_one linux arm64 "$OUT/otelcol-host"
+	;;
+linux/amd64)
+	build_one linux amd64 "$OUT/otelcol-host-amd64"
+	;;
+windows/amd64)
+	build_one windows amd64 "$OUT/otelcol-host.exe"
+	;;
+all)
+	build_one linux arm64 "$OUT/otelcol-host"
+	build_one linux amd64 "$OUT/otelcol-host-amd64"
+	build_one windows amd64 "$OUT/otelcol-host.exe"
+	;;
+*)
+	echo "ERROR: unknown target '$TARGET' (expected linux/arm64, linux/amd64, windows/amd64, or all)" >&2
+	exit 2
+	;;
+esac
 
 VERSION="v$(sed -n 's/^  version: *//p' "$MANIFEST" | head -1)"
 printf '%s\n' "$VERSION" >"$OUT/OTELCOL_VERSION"
-
-log "built: $OUT/otelcol-host ($VERSION)"

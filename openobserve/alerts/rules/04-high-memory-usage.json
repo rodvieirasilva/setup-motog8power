@@ -1,0 +1,27 @@
+{
+  "name": "homelab_high_memory_usage",
+  "description": "Host memory utilization exceeded 92% for 5 minutes on Ryzen, Asus, DragonBoard, or Moto G8 Power.",
+  "stream_type": "metrics",
+  "stream_name": "system_memory_utilization",
+  "is_real_time": false,
+  "enabled": true,
+  "query_condition": {
+    "type": "promql",
+    "promql": "100 * system_memory_utilization{state=\"used\"}",
+    "promql_condition": {
+      "column": "value",
+      "operator": ">",
+      "value": 92
+    }
+  },
+  "trigger_condition": {
+    "period": 5,
+    "operator": ">=",
+    "threshold": 1,
+    "frequency": 5,
+    "frequency_type": "minutes",
+    "silence": 60,
+    "tolerance_in_secs": 300
+  },
+  "destinations": ["waxum_whatsapp"]
+}

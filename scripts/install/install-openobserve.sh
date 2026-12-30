@@ -175,6 +175,9 @@ if pc_running; then
 		warn "vmagent /health did not answer 200 yet - check process-compose logs"
 	adb_root "curl -s -o /dev/null -w %{http_code} --max-time 3 http://127.0.0.1:$OTEL_PORT/" | grep -qx 200 ||
 		warn "otelcol-host health_check did not answer 200 yet - check process-compose logs"
+	if [[ -x "$REPO_ROOT/scripts/install/sync-openobserve.sh" ]]; then
+		"$REPO_ROOT/scripts/install/sync-openobserve.sh" || warn "sync-openobserve.sh failed - run: mise run openobserve-sync"
+	fi
 else
 	warn "process-compose is not running - deploy process-compose.yaml to start openobserve, vmagent and otelcol-host"
 fi

@@ -184,8 +184,12 @@ description = "Install/update OpenObserve + vmagent observability stack on the p
 run = "./scripts/install/install-openobserve.sh"
 
 [tasks.openobserve-dashboards]
-description = "Sync OpenObserve v8 dashboards from openobserve/dashboards/*.json"
-run = "./scripts/install/sync-openobserve-dashboards.sh"
+description = "Sync OpenObserve v8 dashboards, public links, and alerts as code"
+run = "./scripts/install/sync-openobserve.sh"
+
+[tasks.openobserve-sync]
+description = "Sync all OpenObserve dashboards, alerts, WhatsApp destination, and Glance links"
+run = "./scripts/install/sync-openobserve.sh"
 
 [tasks.vaultwarden-build]
 description = "Cross-build Vaultwarden + fetch the web vault for the phone"

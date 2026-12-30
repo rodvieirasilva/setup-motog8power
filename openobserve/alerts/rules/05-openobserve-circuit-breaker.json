@@ -1,0 +1,26 @@
+{
+  "name": "openobserve_memory_circuit_breaker",
+  "description": "OpenObserve tripped its internal memory circuit breaker on Moto G8 Power (consider trimming retention or scrape cardinality).",
+  "stream_type": "metrics",
+  "stream_name": "zo_memory_circuit_breaker_trips_total",
+  "is_real_time": false,
+  "enabled": true,
+  "query_condition": {
+    "type": "promql",
+    "promql": "increase(zo_memory_circuit_breaker_trips_total[10m])",
+    "promql_condition": {
+      "column": "value",
+      "operator": ">",
+      "value": 0
+    }
+  },
+  "trigger_condition": {
+    "period": 10,
+    "operator": ">=",
+    "threshold": 1,
+    "frequency": 5,
+    "frequency_type": "minutes",
+    "silence": 120
+  },
+  "destinations": ["waxum_whatsapp"]
+}

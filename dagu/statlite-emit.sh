@@ -110,6 +110,60 @@ def write_snapshot(name: str, ok: bool, duration: float, increment: bool = True)
     os.replace(tmp, path)
 
 
+def emit_otlp_trace(name: str, ok: bool, duration: float) -> None:
+    """Best-effort OTLP HTTP trace span to local otelcol-host (:4318)."""
+    otlp_url = os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "http://127.0.0.1:4318/v1/traces")
+    end_ns = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1_000_000_000)
+    dur_ns = max(int(duration * 1_000_000_000), 1_000_000)
+    start_ns = end_ns - dur_ns
+    trace_id = os.urandom(16).hex()
+    span_id = os.urandom(8).hex()
+    span = {
+        "resourceSpans": [
+            {
+                "resource": {
+                    "attributes": [
+                        {"key": "service.name", "value": {"stringValue": "dagu-jobs"}},
+                        {"key": "host.name", "value": {"stringValue": "motog8power"}},
+                        {"key": "deployment.environment", "value": {"stringValue": "homelab"}},
+                    ]
+                },
+                "scopeSpans": [
+                    {
+                        "scope": {"name": "dagu.statlite-emit", "version": "1.0.0"},
+                        "spans": [
+                            {
+                                "traceId": trace_id,
+                                "spanId": span_id,
+                                "name": f"dag.{safe_name(name)}",
+                                "kind": 1,
+                                "startTimeUnixNano": str(start_ns),
+                                "endTimeUnixNano": str(end_ns),
+                                "attributes": [
+                                    {"key": "dagu.dag", "value": {"stringValue": name}},
+                                    {"key": "dagu.outcome", "value": {"stringValue": "ok" if ok else "fail"}},
+                                    {"key": "dagu.duration_s", "value": {"doubleValue": round(duration, 3)}},
+                                ],
+                                "status": {"code": 1 if ok else 2, "message": "" if ok else "dag failed"},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    try:
+        req = urllib.request.Request(
+            otlp_url,
+            data=json.dumps(span).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=2).read()
+    except Exception:
+        pass
+
+
 if args == ["--seed"]:
     for item in fetch_dags():
         name = item.get("dag", {}).get("name")
@@ -143,4 +197,5 @@ else:
     dur = run_duration(dag_name)
 
 write_snapshot(dag_name, ok=ok, duration=dur, increment=True)
+emit_otlp_trace(dag_name, ok=ok, duration=dur)
 PY
