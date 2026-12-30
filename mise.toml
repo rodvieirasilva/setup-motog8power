@@ -179,6 +179,10 @@ run = "./scripts/install/install-statlite.sh"
 description = "Install/update OpenObserve + vmagent observability stack on the phone"
 run = "./scripts/install/install-openobserve.sh"
 
+[tasks.openobserve-dashboards]
+description = "Sync OpenObserve v8 dashboards from openobserve/dashboards/*.json"
+run = "./scripts/install/sync-openobserve-dashboards.sh"
+
 [tasks.vaultwarden-build]
 description = "Cross-build Vaultwarden + fetch the web vault for the phone"
 run = "./scripts/build/build-vaultwarden.sh"

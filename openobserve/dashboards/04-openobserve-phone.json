@@ -1,0 +1,834 @@
+{
+  "version": 8,
+  "dashboardId": "openobserve_internals_v8",
+  "title": "OpenObserve & Phone Internals",
+  "description": "Moto G8 Power memory/disk budgets, WAL, Parquet storage, ingestion throughput, and OpenObserve API latency",
+  "role": "",
+  "owner": "admin@local.arpa",
+  "created": "2026-12-30T00:00:00.000Z",
+  "variables": {
+    "list": [],
+    "showDynamicFilters": true
+  },
+  "tabs": [
+    {
+      "tabId": "engine_resources",
+      "name": "Engine & Phone Resources",
+      "panels": [
+        {
+          "id": "o2_disk_pct",
+          "type": "gauge",
+          "title": "Phone /data Disk Used %",
+          "description": "Disk usage reported by OpenObserve node telemetry",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * zo_node_disk_usage / zo_node_disk_total",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 1
+          }
+        },
+        {
+          "id": "o2_mem_pct",
+          "type": "gauge",
+          "title": "O2 Budget Used %",
+          "description": "Internal OpenObserve memory usage vs 20% budget cap",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "100 * sum(zo_memory_budget_used_bytes) / sum(zo_memory_budget_limit_bytes)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 2
+          }
+        },
+        {
+          "id": "o2_streams",
+          "type": "metric",
+          "title": "Total Streams",
+          "description": "Active metric + log streams in OpenObserve",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "zo_meta_num_streams",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 3
+          }
+        },
+        {
+          "id": "o2_cb",
+          "type": "metric",
+          "title": "Memory Circuit Trips",
+          "description": "Times memory circuit breaker tripped (should stay 0)",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "zo_memory_circuit_breaker_trips_total",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 144,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 4
+          }
+        },
+        {
+          "id": "o2_budget_by_consumer",
+          "type": "area-stacked",
+          "title": "OpenObserve Memory by Consumer",
+          "description": "Memory allocation across memtable, DataFusion, and caches",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "zo_memory_budget_used_bytes",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{consumer}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 5
+          }
+        },
+        {
+          "id": "o2_node_mem",
+          "type": "line",
+          "title": "Phone Node RAM vs OpenObserve RSS",
+          "description": "Total node memory usage alongside OpenObserve process RSS",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "zo_node_memory_usage",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "Node Memory Usage"
+              }
+            },
+            {
+              "query": "process_resident_memory_bytes{job=\"openobserve\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "OpenObserve RSS"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 6
+          }
+        },
+        {
+          "id": "o2_ingest_rec",
+          "type": "area-stacked",
+          "title": "Ingestion Rate (records/sec)",
+          "description": "5m rate of ingested metric & log records",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "custom",
+            "unit_custom": "rec/s",
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (stream_type) (rate(zo_ingest_records[5m]))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{stream_type}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 7
+          }
+        },
+        {
+          "id": "o2_ingest_bps",
+          "type": "line",
+          "title": "Ingestion Throughput (bytes/sec)",
+          "description": "5m rate of raw bytes ingested into OpenObserve",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bps",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (stream_type) (rate(zo_ingest_bytes[5m]))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{stream_type}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 8
+          }
+        }
+      ]
+    },
+    {
+      "tabId": "wal_storage_api",
+      "name": "WAL, Storage & API",
+      "panels": [
+        {
+          "id": "o2_wal",
+          "type": "metric",
+          "title": "WAL Size on Disk",
+          "description": "Current write-ahead log size before Parquet compaction",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(zo_ingest_wal_used_bytes)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 1
+          }
+        },
+        {
+          "id": "o2_comp",
+          "type": "metric",
+          "title": "Compressed Parquet",
+          "description": "Total compressed stream storage on /data",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(zo_storage_compressed_bytes)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 2
+          }
+        },
+        {
+          "id": "o2_meta",
+          "type": "metric",
+          "title": "SQLite Metadata Size",
+          "description": "OpenObserve local SQLite catalog size",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "zo_meta_storage_bytes",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 3
+          }
+        },
+        {
+          "id": "o2_tasks",
+          "type": "metric",
+          "title": "Tokio Runtime Tasks",
+          "description": "Active async tasks inside OpenObserve",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(zo_tokio_runtime_tasks)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 144,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 4
+          }
+        },
+        {
+          "id": "o2_api_rps",
+          "type": "line",
+          "title": "OpenObserve API Rate by Endpoint",
+          "description": "Top 8 busiest HTTP endpoints (writes, queries, UI)",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "custom",
+            "unit_custom": "req/s",
+            "drilldown": [],
+            "decimals": 2,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "topk(8, sum by (endpoint) (rate(zo_http_incoming_requests[5m])))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{endpoint}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 5
+          }
+        },
+        {
+          "id": "o2_api_p95",
+          "type": "line",
+          "title": "OpenObserve API P95 Latency",
+          "description": "95th percentile HTTP handler latency",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "seconds",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 3,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "histogram_quantile(0.95, sum by (le, endpoint) (rate(zo_http_response_time_bucket[5m])))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{endpoint}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 6
+          }
+        },
+        {
+          "id": "o2_wal_mem",
+          "type": "line",
+          "title": "WAL & Memtable Footprint",
+          "description": "In-memory memtable bytes vs on-disk WAL bytes",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(zo_ingest_wal_used_bytes)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "WAL Disk Bytes"
+              }
+            },
+            {
+              "query": "sum(zo_ingest_memtable_bytes)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "Memtable Bytes"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 7
+          }
+        },
+        {
+          "id": "o2_cache_hits",
+          "type": "line",
+          "title": "Metrics Blocks Cache Hits vs Misses",
+          "description": "Query block cache efficiency",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "custom",
+            "unit_custom": "ops/s",
+            "drilldown": [],
+            "decimals": 2,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "rate(zo_metrics_blocks_cache_hits_total[5m])",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "Cache Hits/s"
+              }
+            },
+            {
+              "query": "rate(zo_metrics_blocks_cache_misses_total[5m])",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "Cache Misses/s"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 8
+          }
+        }
+      ]
+    }
+  ]
+}

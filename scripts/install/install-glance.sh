@@ -47,20 +47,28 @@ adb_root "mkdir -p $GLANCE_DIR
   rm /data/local/tmp/glance /data/local/tmp/phone-status /data/local/tmp/glance.yml /data/local/tmp/phone-status.toml /data/local/tmp/glance-version"
 log "installed $GLANCE_DIR (glance + phone-status + glance.yml + phone-status.toml)"
 
-# Optional AdGuard Home credentials for Glance's dns-stats widget (600,
-# outside git). Loaded from .env / ~/.credentials via scripts/lib.sh.
-if [[ -n "$DNS_UI_PASSWORD" ]]; then
-	(
-		umask 077
-		printf 'ADGUARD_USER=%s\nADGUARD_PASSWORD=%s\n' "$DNS_UI_USER" "$DNS_UI_PASSWORD" >"$TMP/glance.env"
-	)
+# Optional AdGuard Home credentials + OpenObserve public dashboard slugs for
+# Glance (600, outside git). Loaded from .env / ~/.credentials via scripts/lib.sh.
+(
+	umask 077
+	: >"$TMP/glance.env"
+	if [[ -n "$DNS_UI_PASSWORD" ]]; then
+		printf 'ADGUARD_USER=%s\nADGUARD_PASSWORD=%s\n' "$DNS_UI_USER" "$DNS_UI_PASSWORD" >>"$TMP/glance.env"
+	else
+		warn "MOTOG8POWER_DNS_UI_PASSWORD not set - Glance dns-stats widget will not authenticate"
+	fi
+	for k in OPENOBSERVE_PUB_HOMELAB OPENOBSERVE_PUB_CADDY OPENOBSERVE_PUB_APPS OPENOBSERVE_PUB_ENGINE; do
+		if [[ -n "${!k:-}" ]]; then
+			printf '%s=%s\n' "$k" "${!k}" >>"$TMP/glance.env"
+		fi
+	done
+)
+if [[ -s "$TMP/glance.env" ]]; then
 	adb_dev push "$TMP/glance.env" /data/local/tmp/glance.env >/dev/null
 	adb_root "cp /data/local/tmp/glance.env $GLANCE_DIR/.env
 	  chmod 600 $GLANCE_DIR/.env
 	  rm -f /data/local/tmp/glance.env"
-	log "installed AdGuard credentials for Glance dns-stats (600, $GLANCE_DIR/.env)"
-else
-	warn "MOTOG8POWER_DNS_UI_PASSWORD not set - Glance dns-stats widget will not authenticate"
+	log "installed Glance runtime secrets/slugs (600, $GLANCE_DIR/.env)"
 fi
 
 # Optional GitHub token for the release checks (60 -> 5000 requests/hour).

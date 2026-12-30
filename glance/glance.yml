@@ -79,18 +79,32 @@ pages:
                   - title: Vaultwarden
                     url: http://vault.home.arpa
                     icon: si:bitwarden
-                  - title: StatLite
-                    url: http://statlite.home.arpa
-                    icon: mdi:chart-line
-                  - title: OpenObserve
-                    url: http://observe.home.arpa
-                    icon: mdi:chart-areaspline
                   - title: Caddy admin
                     url: http://caddy.home.arpa/config/
                     icon: si:caddy
                   - title: Proxy (homelab main)
                     url: http://proxy.home.arpa
                     icon: mdi:swap-horizontal
+              - title: Observability & Dashboards
+                links:
+                  - title: Homelab Command Center
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_HOMELAB}
+                    icon: mdi:monitor-dashboard
+                  - title: Caddy Reverse Proxy
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_CADDY}
+                    icon: si:caddy
+                  - title: Homelab Apps (IPTV · Msg · Alexa)
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_APPS}
+                    icon: mdi:apps
+                  - title: OpenObserve & Phone Internals
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_ENGINE}
+                    icon: mdi:chip
+                  - title: OpenObserve Admin
+                    url: http://observe.home.arpa
+                    icon: mdi:chart-areaspline
+                  - title: StatLite
+                    url: http://statlite.home.arpa
+                    icon: mdi:chart-line
               - title: Network
                 links:
                   - title: Router (HGU)
@@ -338,6 +352,27 @@ pages:
     columns:
       - size: full
         widgets:
+          - type: bookmarks
+            title: OpenObserve Dashboards (No Login)
+            groups:
+              - title: Live Dashboards
+                links:
+                  - title: Homelab Command Center
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_HOMELAB}
+                    icon: mdi:monitor-dashboard
+                  - title: Caddy Reverse Proxy
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_CADDY}
+                    icon: si:caddy
+                  - title: Homelab Apps (IPTV · Msg · Alexa)
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_APPS}
+                    icon: mdi:apps
+                  - title: OpenObserve & Phone Internals
+                    url: http://observe.home.arpa/web/public/dashboards/${OPENOBSERVE_PUB_ENGINE}
+                    icon: mdi:chip
+                  - title: OpenObserve Admin UI
+                    url: http://observe.home.arpa
+                    icon: mdi:chart-areaspline
+
           - type: custom-api
             title: StatLite — Native Apps & Servers
             cache: 30s

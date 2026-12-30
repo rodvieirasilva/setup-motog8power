@@ -1,0 +1,801 @@
+{
+  "version": 8,
+  "dashboardId": "homelab_command_center_v8",
+  "title": "Homelab Command Center",
+  "description": "Unified live overview of all 4 homelab hosts (Moto G8 Power, Ryzen, DragonBoard, Asus) and 8 scraped services",
+  "role": "",
+  "owner": "admin@local.arpa",
+  "created": "2026-12-30T00:00:00.000Z",
+  "variables": {
+    "list": [
+      {
+        "type": "query_values",
+        "name": "host",
+        "label": "Host",
+        "query_data": {
+          "stream_type": "metrics",
+          "query_type": "promql",
+          "stream": "up",
+          "field": "host",
+          "max_record_size": 5000,
+          "filter": []
+        },
+        "value": "",
+        "options": [],
+        "multiSelect": true,
+        "selectAllValueForMultiSelect": "all",
+        "scope": "global"
+      },
+      {
+        "type": "query_values",
+        "name": "job",
+        "label": "Service",
+        "query_data": {
+          "stream_type": "metrics",
+          "query_type": "promql",
+          "stream": "up",
+          "field": "job",
+          "max_record_size": 5000,
+          "filter": []
+        },
+        "value": "",
+        "options": [],
+        "multiSelect": true,
+        "selectAllValueForMultiSelect": "all",
+        "scope": "global"
+      }
+    ],
+    "showDynamicFilters": true
+  },
+  "tabs": [
+    {
+      "tabId": "overview",
+      "name": "Overview & Traffic",
+      "panels": [
+        {
+          "id": "hc_up",
+          "type": "metric",
+          "title": "Targets UP",
+          "description": "Active Prometheus scrape targets responding",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(up{host=~\"$host\",job=~\"$job\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 1
+          }
+        },
+        {
+          "id": "hc_down",
+          "type": "metric",
+          "title": "Targets DOWN",
+          "description": "Scrape targets currently unreachable",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "clamp_min(count(up{host=~\"$host\",job=~\"$job\"} == 0) or vector(0), 0)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 2
+          }
+        },
+        {
+          "id": "hc_rps",
+          "type": "metric",
+          "title": "LAN HTTP Traffic",
+          "description": "Total Caddy reverse-proxy requests/sec",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "custom",
+            "unit_custom": "req/s",
+            "drilldown": [],
+            "decimals": 2
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(rate(caddy_http_requests_total[5m]))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 3
+          }
+        },
+        {
+          "id": "hc_rss",
+          "type": "metric",
+          "title": "Total Tracked RSS",
+          "description": "Combined resident memory of scraped services",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(process_resident_memory_bytes{host=~\"$host\",job=~\"$job\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 144,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 4
+          }
+        },
+        {
+          "id": "hc_caddy_sites",
+          "type": "area-stacked",
+          "title": "LAN Requests / sec by Hostname",
+          "description": "Stacked 5m HTTP request rate across every Caddy LAN site",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "custom",
+            "unit_custom": "req/s",
+            "drilldown": [],
+            "decimals": 2,
+            "line_thickness": 1.5,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "topk(10, sum by (exported_host) (rate(caddy_http_requests_total[5m])))",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{exported_host}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 5
+          }
+        },
+        {
+          "id": "hc_mem_by_svc",
+          "type": "line",
+          "title": "Service Memory RSS by Process",
+          "description": "Resident memory per instrumented service across all hosts",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "bytes",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 1,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "process_resident_memory_bytes{host=~\"$host\",job=~\"$job\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{job} ({host})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 6
+          }
+        },
+        {
+          "id": "hc_cpu_by_svc",
+          "type": "line",
+          "title": "Service CPU Usage (%)",
+          "description": "5m average CPU utilization per scraped process",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "percent",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 2,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "rate(process_cpu_seconds_total{host=~\"$host\",job=~\"$job\"}[5m]) * 100",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{job} ({host})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 7
+          }
+        },
+        {
+          "id": "hc_up_table",
+          "type": "table",
+          "title": "Live Scrape Targets",
+          "description": "Current availability (1=UP, 0=DOWN) per service and host",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0,
+            "promql_table_mode": "all"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "up{host=~\"$host\",job=~\"$job\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{job} @ {host}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 8
+          }
+        }
+      ]
+    },
+    {
+      "tabId": "scrapes_runtime",
+      "name": "Scrapes & Runtime",
+      "panels": [
+        {
+          "id": "hc_samples",
+          "type": "metric",
+          "title": "Samples / Scrape",
+          "description": "Total Prometheus samples scraped per 30s cycle",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(scrape_samples_scraped{host=~\"$host\",job=~\"$job\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 1
+          }
+        },
+        {
+          "id": "hc_scrape_max",
+          "type": "metric",
+          "title": "Slowest Scrape",
+          "description": "Maximum scrape duration across selected targets",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "seconds",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 3
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "max(scrape_duration_seconds{host=~\"$host\",job=~\"$job\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 2
+          }
+        },
+        {
+          "id": "hc_fds",
+          "type": "metric",
+          "title": "Total Open FDs",
+          "description": "Open file descriptors across scraped processes",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(process_open_fds{host=~\"$host\",job=~\"$job\"})",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 3
+          }
+        },
+        {
+          "id": "hc_upstreams",
+          "type": "metric",
+          "title": "Caddy Upstreams UP",
+          "description": "Healthy reverse-proxy backends reported by Caddy",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum(caddy_reverse_proxy_upstreams_healthy == 1)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 144,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 4
+          }
+        },
+        {
+          "id": "hc_scrape_dur",
+          "type": "line",
+          "title": "Scrape Latency by Service",
+          "description": "How long vmagent takes to pull /metrics from each service",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "seconds",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 3,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "scrape_duration_seconds{host=~\"$host\",job=~\"$job\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{job} ({host})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 5
+          }
+        },
+        {
+          "id": "hc_open_fds",
+          "type": "line",
+          "title": "Open File Descriptors",
+          "description": "File descriptor count per process (watch for leaks)",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0,
+            "line_thickness": 2,
+            "show_symbol": false,
+            "line_interpolation": "smooth"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "process_open_fds{host=~\"$host\",job=~\"$job\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{job} ({host})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 7,
+            "w": 96,
+            "h": 16,
+            "i": 6
+          }
+        },
+        {
+          "id": "hc_samples_bar",
+          "type": "bar",
+          "title": "Samples Scraped by Service",
+          "description": "Metric cardinality per target",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "scrape_samples_scraped{host=~\"$host\",job=~\"$job\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{job}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 7
+          }
+        },
+        {
+          "id": "hc_uptime_tbl",
+          "type": "table",
+          "title": "Process Uptime",
+          "description": "Time elapsed since each service last started",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "dtdurations",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0,
+            "promql_table_mode": "all"
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "time() - process_start_time_seconds{host=~\"$host\",job=~\"$job\"}",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "logs",
+                "x": [],
+                "y": [],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": "{job} ({host})"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 23,
+            "w": 96,
+            "h": 15,
+            "i": 8
+          }
+        }
+      ]
+    }
+  ]
+}
