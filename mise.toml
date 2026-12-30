@@ -175,6 +175,10 @@ run = "./scripts/install/install-dagu.sh"
 description = "Install/update StatLite monitoring and config on the phone"
 run = "./scripts/install/install-statlite.sh"
 
+[tasks.otelcol-build]
+description = "Cross-build minimal otelcol-host (arm64) from submodules/opentelemetry-collector"
+run = "./scripts/build/build-otelcol.sh"
+
 [tasks.openobserve-install]
 description = "Install/update OpenObserve + vmagent observability stack on the phone"
 run = "./scripts/install/install-openobserve.sh"

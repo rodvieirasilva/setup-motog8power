@@ -87,12 +87,7 @@ if [[ "$CONFIG_ONLY" -eq 0 ]]; then
 
 	otel_ver="v$(sed -n 's/^  version: *//p' "$OTEL_MANIFEST" | head -1)"
 	if [[ ! -x "$BUILD_DIR/otelcol-host" || "$UPDATE_BINS" -eq 1 || "$(cat "$BUILD_DIR/OTELCOL_VERSION" 2>/dev/null || true)" != "$otel_ver" ]]; then
-		require_cmd go
-		log "cross-building minimal otelcol-host $otel_ver (linux arm64)"
-		(cd "$REPO_ROOT" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go run "go.opentelemetry.io/collector/cmd/builder@${otel_ver}" --config="$OTEL_MANIFEST" --ldflags="-s -w")
-		cp "$BUILD_DIR/otelcol-src/otelcol-host" "$BUILD_DIR/otelcol-host"
-		chmod 755 "$BUILD_DIR/otelcol-host"
-		printf '%s\n' "$otel_ver" >"$BUILD_DIR/OTELCOL_VERSION"
+		"$REPO_ROOT/scripts/build/build-otelcol.sh"
 	fi
 
 	log "pushing OpenObserve ($oo_ver), vmagent ($vma_ver) and otelcol-host ($otel_ver) to phone"

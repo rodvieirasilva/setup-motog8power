@@ -26,15 +26,11 @@ receivers:
           devices: ["^loop.*", "^ram.*", "^zram.*", "^dm-.*"]
           match_type: regexp
       filesystem:
-        include_fs_types:
-          fs_types: [ext4, f2fs, vfat, exfat]
+        # Android mounts /, /vendor, /product as 100%-full read-only dm-* images;
+        # report only /data (the real 49 GB writable userdata partition).
+        include_mount_points:
+          mount_points: ["/data"]
           match_type: strict
-        exclude_devices:
-          devices: ["^/dev/block/dm-.*", "^/dev/block/loop.*"]
-          match_type: regexp
-        exclude_mount_points:
-          mount_points: ["^/(apex|system|vendor|product|metadata|mnt|odm)(/.*)?$"]
-          match_type: regexp
       network:
         exclude:
           interfaces: ["^lo$", "^dummy.*", "^rmnet.*", "^p2p.*", "^r_rmnet.*"]

@@ -11,3 +11,6 @@
 [submodule "submodules/waxum"]
 	path = submodules/waxum
 	url = https://github.com/rodvieirasilva/waxum.git
+[submodule "submodules/opentelemetry-collector"]
+	path = submodules/opentelemetry-collector
+	url = https://github.com/open-telemetry/opentelemetry-collector.git
