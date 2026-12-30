@@ -47,6 +47,22 @@ adb_root "mkdir -p $GLANCE_DIR
   rm /data/local/tmp/glance /data/local/tmp/phone-status /data/local/tmp/glance.yml /data/local/tmp/phone-status.toml /data/local/tmp/glance-version"
 log "installed $GLANCE_DIR (glance + phone-status + glance.yml + phone-status.toml)"
 
+# Optional AdGuard Home credentials for Glance's dns-stats widget (600,
+# outside git). Loaded from .env / ~/.credentials via scripts/lib.sh.
+if [[ -n "$DNS_UI_PASSWORD" ]]; then
+	(
+		umask 077
+		printf 'ADGUARD_USER=%s\nADGUARD_PASSWORD=%s\n' "$DNS_UI_USER" "$DNS_UI_PASSWORD" >"$TMP/glance.env"
+	)
+	adb_dev push "$TMP/glance.env" /data/local/tmp/glance.env >/dev/null
+	adb_root "cp /data/local/tmp/glance.env $GLANCE_DIR/.env
+	  chmod 600 $GLANCE_DIR/.env
+	  rm -f /data/local/tmp/glance.env"
+	log "installed AdGuard credentials for Glance dns-stats (600, $GLANCE_DIR/.env)"
+else
+	warn "MOTOG8POWER_DNS_UI_PASSWORD not set - Glance dns-stats widget will not authenticate"
+fi
+
 # Optional GitHub token for the release checks (60 -> 5000 requests/hour).
 # It comes from the host's gh login and is never stored in the repo; a stale
 # token is harmless - the checks fall back to anonymous.
@@ -82,6 +98,7 @@ TZ=\$(/system/bin/getprop persist.sys.timezone 2>/dev/null)
 [ -n "\$TZ" ] || TZ=\$(cat /data/property/persist.sys.timezone 2>/dev/null)
 export SSL_CERT_DIR PHONE_STATUS_WAXUM_TOKEN GITHUB_TOKEN TZ
 nohup $GLANCE_DIR/phone-status serve --config $GLANCE_DIR/phone-status.toml >> $GLANCE_DIR/stats.log 2>&1 &
+[ -f $GLANCE_DIR/.env ] && { set -a; . $GLANCE_DIR/.env; set +a; }
 nohup $GLANCE_DIR/glance --config $GLANCE_DIR/glance.yml >> $GLANCE_DIR/glance.log 2>&1 &
 EOF
 	log "installed /data/adb/service.d/89-glance.sh"

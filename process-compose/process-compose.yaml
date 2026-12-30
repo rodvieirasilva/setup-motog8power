@@ -131,7 +131,9 @@ processes:
       backoff_seconds: 3
 
   glance:
-    command: /data/adb/glance/glance --config /data/adb/glance/glance.yml
+    command: >-
+      /system/bin/sh -c '[ -f /data/adb/glance/.env ] && { set -a; . /data/adb/glance/.env; set +a; };
+      exec /data/adb/glance/glance --config /data/adb/glance/glance.yml'
     working_dir: /data/adb/glance
     readiness_probe:
       http_get:

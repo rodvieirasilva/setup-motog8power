@@ -60,6 +60,9 @@ pages:
                   - title: Alexa Music
                     url: http://alexa.home.arpa
                     icon: mdi:music-box-outline
+                  - title: Tiviate
+                    url: http://tiviate.home.arpa
+                    icon: mdi:television-box
               - title: AI
                 links:
                   - title: Hermes
@@ -76,6 +79,9 @@ pages:
                   - title: AdGuard Home
                     url: http://dns.home.arpa
                     icon: si:adguard
+                  - title: Vaultwarden
+                    url: http://vault.home.arpa
+                    icon: si:bitwarden
                   - title: Caddy admin
                     url: http://caddy.home.arpa/config/
                     icon: si:caddy
@@ -111,6 +117,11 @@ pages:
                 icon: si:adguard
                 alt-status-codes: [302]
                 timeout: 5s
+              - title: Vaultwarden
+                url: http://vault.home.arpa
+                check-url: http://127.0.0.1:8222/alive
+                icon: si:bitwarden
+                timeout: 5s
               - title: Caddy admin
                 url: http://caddy.home.arpa/config/
                 icon: si:caddy
@@ -138,6 +149,11 @@ pages:
                 url: http://waxum.home.arpa
                 icon: si:whatsapp
                 alt-status-codes: [303]
+                timeout: 5s
+              - title: mymessages
+                url: http://mymessages.home.arpa
+                check-url: http://mymessages.home.arpa/health
+                icon: mdi:message-text
                 timeout: 5s
               - title: Telegram MCP
                 url: http://telegram.home.arpa/mcp
@@ -224,6 +240,14 @@ pages:
               <div class="color-base">/data {{ .JSON.Int "disk.used_percent" }}% · {{ .JSON.String "disk.free" }} GB free</div>
               <div class="color-base">Wi-Fi {{ .JSON.Int "net.wifi_quality" }}/70 · {{ .JSON.Int "net.wifi_dbm" }} dBm</div>
               <div class="color-base">net ↓ {{ .JSON.String "net.rx" }} MB ↑ {{ .JSON.String "net.tx" }} MB</div>
+
+          - type: dns-stats
+            title: AdGuard DNS
+            service: adguard
+            url: http://127.0.0.1:3000
+            username: ${ADGUARD_USER}
+            password: ${ADGUARD_PASSWORD}
+            hour-format: 24h
 
           - type: custom-api
             title: Mail backup

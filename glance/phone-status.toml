@@ -124,6 +124,21 @@ host = "127.0.0.1"
 port = 8088
 
 [[services]]
+name = "Vaultwarden"
+host = "127.0.0.1"
+port = 8222
+
+[[services]]
+name = "ai-memory"
+host = "127.0.0.1"
+port = 49374
+
+[[services]]
+name = "PicoClaw"
+host = "127.0.0.1"
+port = 18790
+
+[[services]]
 name = "process-compose"
 host = "127.0.0.1"
 port = 9001
@@ -152,6 +167,12 @@ name = "waxum"
 source = "github"
 repo = "imtaqin/waxum"
 version_file = "/data/adb/waxum/VERSION"
+
+[[checks]]
+name = "ai-memory"
+source = "github"
+repo = "akitaonrails/ai-memory"
+version_file = "/data/adb/ai-memory/VERSION"
 
 [[checks]]
 name = "telegram-mcp"
