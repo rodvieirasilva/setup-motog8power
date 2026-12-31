@@ -230,7 +230,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "100 * sum by (host_name, mountpoint)(system_filesystem_usage{state=\"used\"}) / sum by (host_name, mountpoint)(system_filesystem_usage)",
+              "query": "100 * sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\",state=\"used\"}) / sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -275,7 +275,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum by (host_name, mountpoint)(system_filesystem_usage{state=\"free\"})",
+              "query": "sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\",state=\"free\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -369,7 +369,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum by (host_name, mountpoint, state)(system_filesystem_usage{state=~\"used|free\"})",
+              "query": "sum by (host_name, mountpoint, state)(system_filesystem_usage{host_name=~\"$host_name\",state=~\"used|free\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -420,7 +420,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "count(count by (host_name)(last_over_time(system_cpu_load_average_15m[10m])))",
+              "query": "count(count by (host_name)(last_over_time(system_cpu_load_average_15m{host_name=~\"$host_name\"}[10m])))",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -465,7 +465,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum(system_cpu_logical_count)",
+              "query": "sum(system_cpu_logical_count{host_name=~\"$host_name\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -510,7 +510,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "100 * max(system_memory_utilization{state=\"used\"})",
+              "query": "100 * max(system_memory_utilization{host_name=~\"$host_name\",state=\"used\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -555,7 +555,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "max(100 * sum by (host_name, mountpoint)(system_filesystem_usage{state=\"used\"}) / sum by (host_name, mountpoint)(system_filesystem_usage))",
+              "query": "max(100 * sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\",state=\"used\"}) / sum by (host_name, mountpoint)(system_filesystem_usage{host_name=~\"$host_name\"}))",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -603,7 +603,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "100 * system_memory_utilization{state=\"used\"}",
+              "query": "100 * system_memory_utilization{host_name=~\"$host_name\",state=\"used\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -651,7 +651,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "100 * sum by (host_name)(rate(system_cpu_time{state!=\"idle\"}[5m])) / sum by (host_name)(rate(system_cpu_time[5m]))",
+              "query": "100 * sum by (host_name)(rate(system_cpu_time{host_name=~\"$host_name\",state!=\"idle\"}[5m])) / sum by (host_name)(rate(system_cpu_time{host_name=~\"$host_name\"}[5m]))",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -699,7 +699,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "system_cpu_load_average_1m",
+              "query": "system_cpu_load_average_1m{host_name=~\"$host_name\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -747,7 +747,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum by (host_name, direction)(rate(system_network_io[5m]))",
+              "query": "sum by (host_name, direction)(rate(system_network_io{host_name=~\"$host_name\"}[5m]))",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {

@@ -68,7 +68,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum(up)",
+              "query": "sum(up{host=~\"$host\",job=~\"$job\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -113,7 +113,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "clamp_min(count(up == 0) or vector(0), 0)",
+              "query": "clamp_min(count(up{host=~\"$host\",job=~\"$job\"} == 0) or vector(0), 0)",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -203,7 +203,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum(process_resident_memory_bytes)",
+              "query": "sum(process_resident_memory_bytes{host=~\"$host\",job=~\"$job\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -299,7 +299,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "process_resident_memory_bytes",
+              "query": "process_resident_memory_bytes{host=~\"$host\",job=~\"$job\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -347,7 +347,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "rate(process_cpu_seconds_total[5m]) * 100",
+              "query": "rate(process_cpu_seconds_total{host=~\"$host\",job=~\"$job\"}[5m]) * 100",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -393,7 +393,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "up",
+              "query": "up{host=~\"$host\",job=~\"$job\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -444,7 +444,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum(scrape_samples_scraped)",
+              "query": "sum(scrape_samples_scraped{host=~\"$host\",job=~\"$job\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -489,7 +489,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "max(scrape_duration_seconds)",
+              "query": "max(scrape_duration_seconds{host=~\"$host\",job=~\"$job\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -534,7 +534,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "sum(process_open_fds)",
+              "query": "sum(process_open_fds{host=~\"$host\",job=~\"$job\"})",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -627,7 +627,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "scrape_duration_seconds",
+              "query": "scrape_duration_seconds{host=~\"$host\",job=~\"$job\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -675,7 +675,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "process_open_fds",
+              "query": "process_open_fds{host=~\"$host\",job=~\"$job\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -720,7 +720,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "scrape_samples_scraped",
+              "query": "scrape_samples_scraped{host=~\"$host\",job=~\"$job\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -766,7 +766,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "time() - process_start_time_seconds",
+              "query": "time() - process_start_time_seconds{host=~\"$host\",job=~\"$job\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {

@@ -230,7 +230,7 @@
           "queryType": "promql",
           "queries": [
             {
-              "query": "smooth_iptv_source_streams",
+              "query": "smooth_iptv_source_streams{source=~\"$source\"}",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {

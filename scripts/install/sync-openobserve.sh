@@ -73,6 +73,43 @@ env_key_for_file() {
 	esac
 }
 
+# Values to freeze into a public link for each dashboard variable: every option
+# value the variable offers right now, merged with whatever an existing link
+# already froze (grow-only, so a temporarily offline host is not lost).
+# OpenObserve regex-escapes a variable value inside =~"..." unless it is a real
+# option value, so freezing ".*" makes every panel match nothing.
+frozen_variables() {
+	local file="$1" prev="${2:-{\}}" name qtype stream field value vals
+	local start_us end_us
+	start_us="$(($(date +%s) * 1000000 - 3600 * 1000000))"
+	end_us="$(($(date +%s) * 1000000))"
+	while IFS=$'\t' read -r name qtype stream field value; do
+		vals='[]'
+		if [[ -n "$stream" && -n "$field" ]]; then
+			if [[ "$qtype" == "promql" ]]; then
+				vals="$(curl -fsSL --config "$AUTH_CONF" --get \
+					--data-urlencode "query=count by ($field) ($stream)" \
+					"$OO_URL/api/default/prometheus/api/v1/query" 2>/dev/null |
+					jq -c --arg f "$field" '[.data.result[].metric[$f]] | map(select(. != null and . != ""))' 2>/dev/null)" || vals='[]'
+			else
+				vals="$(curl -fsSL --config "$AUTH_CONF" -H 'Content-Type: application/json' \
+					--data "{\"query\":{\"sql\":\"SELECT DISTINCT \\\"$field\\\" AS v FROM \\\"$stream\\\"\",\"start_time\":$start_us,\"end_time\":$end_us,\"from\":0,\"size\":200}}" \
+					"$OO_URL/api/default/_search?type=logs" 2>/dev/null |
+					jq -c '[.hits[].v] | map(select(. != null and . != ""))' 2>/dev/null)" || vals='[]'
+			fi
+		fi
+		if [[ "$(jq -r 'length' <<<"$vals" 2>/dev/null || echo 0)" == "0" && -n "$value" && "$value" != ".*" ]]; then
+			vals="$(jq -cn --arg v "$value" '[$v]')"
+		fi
+		printf '%s\t%s\n' "$name" "$vals"
+	done < <(jq -r '(.variables.list // [])[] | [.name, (.query_data.query_type // "sql"), (.query_data.stream // ""), (.query_data.field // ""), (.value // "" | tostring)] | @tsv' "$file") |
+		jq -Rn --argjson prev "$prev" '
+			def values: if type == "array" then . else [.] end;
+			def clean: values | map(select(. != null and . != "" and . != ".*"));
+			[inputs | split("\t") | {(.[0]): ((($prev[.[0]] // []) | clean) + (.[1] | fromjson) | unique)}]
+			| add // {}'
+}
+
 for f in "${files[@]}"; do
 	title="$(jq -r '.title' "$f")"
 	cur_id="$(printf '%s' "$existing" | jq -r --arg t "$title" '.dashboards[] | select((.v8 // .v7 // .v6 // .v5) != null and (.v8 // .v7 // .v6 // .v5).title == $t) | (.v8 // .v7 // .v6 // .v5).dashboardId' | head -1)"
@@ -100,9 +137,29 @@ for f in "${files[@]}"; do
 	env_key="$(env_key_for_file "$f")"
 	if [[ -n "$env_key" && -n "$dash_id" ]]; then
 		links="$(curl -fsSL --config "$AUTH_CONF" "$OO_URL/api/default/dashboards/$dash_id/public_links")"
-		slug="$(printf '%s' "$links" | jq -r '(.list // .)[] | select(.name == "glance-public" and .enabled == true) | .slug' | head -1)"
-		if [[ -z "$slug" ]]; then
-			frozen="$(jq -c '(.variables.list // []) | map({(.name): ".*"}) | add // {}' "$f")"
+		link="$(printf '%s' "$links" | jq -c '(.list // .)[] | select(.name == "glance-public")' | head -1)"
+		prev_frozen="$(printf '%s' "${link:-null}" | jq -c '(.frozen_variables) // {}')"
+		frozen="$(frozen_variables "$f" "$prev_frozen")"
+		if [[ -n "$link" ]]; then
+			link_id="$(jq -r '.id' <<<"$link")"
+			jq -n --argjson l "$link" --argjson fv "$frozen" '{
+				name: $l.name,
+				visibility: "public",
+				time_range: $l.time_range,
+				frozen_variables: $fv,
+				refresh_secs: ($l.refresh_secs // 60),
+				expires_at: ($l.expires_at // null)
+			}' >"$TMP/link.json"
+			lcode="$(curl -s -o "$TMP/link-resp.txt" -w '%{http_code}' -X PUT --config "$AUTH_CONF" \
+				-H 'Content-Type: application/json' \
+				--data-binary @"$TMP/link.json" \
+				"$OO_URL/api/default/dashboards/$dash_id/public_links/$link_id")"
+			if [[ "$lcode" != "200" ]]; then
+				warn "updating public link for '$title' returned HTTP $lcode: $(head -c 200 "$TMP/link-resp.txt")"
+			else
+				log "updated public link for '$title' (frozen values: $(jq -c 'map_values(length)' <<<"$frozen"))"
+			fi
+		else
 			jq -n --argjson fv "$frozen" '{
 				name: "glance-public",
 				visibility: "public",
@@ -125,9 +182,9 @@ for f in "${files[@]}"; do
 			if [[ "$lcode" != "200" && "$lcode" != "201" ]]; then
 				die "failed creating public link for '$title' (HTTP $lcode): $(head -c 300 "$TMP/link-resp.txt")"
 			fi
-			slug="$(jq -r '.slug // empty' "$TMP/link-resp.txt")"
 			log "created public link for '$title'"
 		fi
+		slug="$(jq -r '.slug // empty' "$TMP/link-resp.txt" | head -1)"
 		[[ -n "$slug" ]] && printf '%s=%s\n' "$env_key" "$slug" >>"$PUB_ENV"
 	fi
 done
