@@ -408,7 +408,13 @@
                 "stream": "homelab_logs",
                 "stream_type": "logs",
                 "x": [],
-                "y": [],
+                "y": [
+                  {
+                    "label": "total",
+                    "column": "total",
+                    "alias": "total"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
@@ -453,7 +459,13 @@
                 "stream": "homelab_logs",
                 "stream_type": "logs",
                 "x": [],
-                "y": [],
+                "y": [
+                  {
+                    "label": "errors",
+                    "column": "errors",
+                    "alias": "errors"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
@@ -498,7 +510,13 @@
                 "stream": "default",
                 "stream_type": "traces",
                 "x": [],
-                "y": [],
+                "y": [
+                  {
+                    "label": "spans",
+                    "column": "spans",
+                    "alias": "spans"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
@@ -543,7 +561,13 @@
                 "stream": "default",
                 "stream_type": "traces",
                 "x": [],
-                "y": [],
+                "y": [
+                  {
+                    "label": "err_spans",
+                    "column": "err_spans",
+                    "alias": "err_spans"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
@@ -587,8 +611,25 @@
               "fields": {
                 "stream": "homelab_logs",
                 "stream_type": "logs",
-                "x": [],
-                "y": [],
+                "x": [
+                  {
+                    "label": "host_name",
+                    "column": "host_name",
+                    "alias": "host_name"
+                  },
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "lines",
+                    "column": "lines",
+                    "alias": "lines"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
@@ -632,8 +673,30 @@
               "fields": {
                 "stream": "default",
                 "stream_type": "traces",
-                "x": [],
-                "y": [],
+                "x": [
+                  {
+                    "label": "service_name",
+                    "column": "service_name",
+                    "alias": "service_name"
+                  },
+                  {
+                    "label": "operation_name",
+                    "column": "operation_name",
+                    "alias": "operation_name"
+                  },
+                  {
+                    "label": "span_status",
+                    "column": "span_status",
+                    "alias": "span_status"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "duration_ms",
+                    "column": "duration_ms",
+                    "alias": "duration_ms"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
@@ -677,8 +740,60 @@
               "fields": {
                 "stream": "homelab_logs",
                 "stream_type": "logs",
-                "x": [],
-                "y": [],
+                "x": [
+                  {
+                    "label": "host_name",
+                    "column": "host_name",
+                    "alias": "host_name"
+                  },
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  },
+                  {
+                    "label": "level",
+                    "column": "level",
+                    "alias": "level"
+                  },
+                  {
+                    "label": "logger",
+                    "column": "logger",
+                    "alias": "logger"
+                  },
+                  {
+                    "label": "message",
+                    "column": "message",
+                    "alias": "message"
+                  },
+                  {
+                    "label": "request_id",
+                    "column": "request_id",
+                    "alias": "request_id"
+                  },
+                  {
+                    "label": "trace_id",
+                    "column": "trace_id",
+                    "alias": "trace_id"
+                  },
+                  {
+                    "label": "http_method",
+                    "column": "http_method",
+                    "alias": "http_method"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "http_status",
+                    "column": "http_status",
+                    "alias": "http_status"
+                  },
+                  {
+                    "label": "duration_ms",
+                    "column": "duration_ms",
+                    "alias": "duration_ms"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
@@ -722,8 +837,45 @@
               "fields": {
                 "stream": "homelab_logs",
                 "stream_type": "logs",
-                "x": [],
-                "y": [],
+                "x": [
+                  {
+                    "label": "host_name",
+                    "column": "host_name",
+                    "alias": "host_name"
+                  },
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  },
+                  {
+                    "label": "level",
+                    "column": "level",
+                    "alias": "level"
+                  },
+                  {
+                    "label": "logger",
+                    "column": "logger",
+                    "alias": "logger"
+                  },
+                  {
+                    "label": "message",
+                    "column": "message",
+                    "alias": "message"
+                  },
+                  {
+                    "label": "request_id",
+                    "column": "request_id",
+                    "alias": "request_id"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "http_status",
+                    "column": "http_status",
+                    "alias": "http_status"
+                  }
+                ],
                 "z": [],
                 "breakdown": [],
                 "filter": {
