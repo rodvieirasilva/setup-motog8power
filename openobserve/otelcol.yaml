@@ -79,7 +79,9 @@ receivers:
     operators:
       - type: json_parser
         parse_from: body
-        on_error: drop
+        # keep non-JSON lines (e.g. a partial first line after log truncation)
+        # as plain text instead of dropping them
+        on_error: send
       # Drop OpenObserve's own log lines to avoid an ingestion feedback loop.
       - type: filter
         expr: 'attributes.process == "openobserve" or attributes.process == "otelcol-host"'
