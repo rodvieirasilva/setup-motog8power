@@ -7,7 +7,26 @@
   "owner": "admin@local.arpa",
   "created": "2026-12-30T00:00:00.000Z",
   "variables": {
-    "list": [],
+    "list": [
+      {
+        "type": "query_values",
+        "name": "process",
+        "label": "Process",
+        "query_data": {
+          "stream_type": "logs",
+          "query_type": "sql",
+          "stream": "homelab_logs",
+          "field": "process",
+          "max_record_size": 5000,
+          "filter": []
+        },
+        "value": "",
+        "options": [],
+        "multiSelect": true,
+        "selectAllValueForMultiSelect": "all",
+        "scope": "global"
+      }
+    ],
     "showDynamicFilters": true
   },
   "tabs": [
@@ -401,7 +420,7 @@
           "queryType": "sql",
           "queries": [
             {
-              "query": "SELECT count(*) AS total FROM \"homelab_logs\"",
+              "query": "SELECT count(*) AS total FROM \"homelab_logs\" WHERE process IN ($process)",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -452,7 +471,7 @@
           "queryType": "sql",
           "queries": [
             {
-              "query": "SELECT count(*) AS errors FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal')",
+              "query": "SELECT count(*) AS errors FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal') AND process IN ($process)",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -605,7 +624,7 @@
           "queryType": "sql",
           "queries": [
             {
-              "query": "SELECT host_name, process, count(*) AS lines FROM \"homelab_logs\" GROUP BY host_name, process ORDER BY lines DESC LIMIT 25",
+              "query": "SELECT host_name, process, count(*) AS lines FROM \"homelab_logs\" WHERE process IN ($process) GROUP BY host_name, process ORDER BY lines DESC LIMIT 25",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -734,7 +753,7 @@
           "queryType": "sql",
           "queries": [
             {
-              "query": "SELECT host_name, process, level, logger, body AS message, request_id, trace_id, http_method, http_status, duration_ms FROM \"homelab_logs\" ORDER BY _timestamp DESC LIMIT 50",
+              "query": "SELECT host_name, process, level, logger, body AS message, request_id, trace_id, http_method, http_status, duration_ms FROM \"homelab_logs\" WHERE process IN ($process) ORDER BY _timestamp DESC LIMIT 50",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
@@ -831,7 +850,7 @@
           "queryType": "sql",
           "queries": [
             {
-              "query": "SELECT host_name, process, level, logger, body AS message, request_id, http_status FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal') ORDER BY _timestamp DESC LIMIT 30",
+              "query": "SELECT host_name, process, level, logger, body AS message, request_id, http_status FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal') AND process IN ($process) ORDER BY _timestamp DESC LIMIT 30",
               "vrlFunctionQuery": "",
               "customQuery": true,
               "fields": {
