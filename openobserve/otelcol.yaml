@@ -76,6 +76,10 @@ receivers:
       - /data/adb/process-compose/logs/process-compose.log
     start_at: end
     poll_interval: 2s
+    # process-compose always writes newline-terminated entries. The default
+    # 500ms force flush would split long lines written in chunks into partial
+    # JSON fragments (json_parser errors + garbage entries), so disable it.
+    force_flush_period: 0
     operators:
       - type: json_parser
         parse_from: body
