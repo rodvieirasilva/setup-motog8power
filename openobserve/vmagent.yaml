@@ -32,12 +32,9 @@ scrape_configs:
           host: motog8power
           service: dagu
 
-  - job_name: process-compose-webui
-    static_configs:
-      - targets: ["127.0.0.1:18081"]
-        labels:
-          host: motog8power
-          service: process-compose-webui
+  # process-compose-webui is intentionally not scraped: its /metrics is JSON
+  # (statlite-metrics/v1 counters), which vmagent cannot parse as Prometheus.
+  # StatLite already collects it (statlite/statlite.yaml -> /statlite/metrics).
 
   - job_name: openobserve
     static_configs:
