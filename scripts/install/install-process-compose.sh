@@ -99,7 +99,9 @@ LOG=/data/adb/process-compose/logs/process-compose.log
 if [ -f "$LOG" ] && [ "$(wc -c <"$LOG")" -gt 10485760 ]; then
 	tail -c 1048576 "$LOG" >"$LOG.tmp" && mv "$LOG.tmp" "$LOG"
 fi
-nohup /data/adb/process-compose/process-compose up -f /data/adb/process-compose/process-compose.yaml -p 9001 -t=false >/data/adb/process-compose/logs/stdout.log 2>&1 </dev/null &
+# stdout duplicates process-compose.log (which otelcol ships); keep stderr
+# only, so stdout.log stays small between reboots.
+nohup /data/adb/process-compose/process-compose up -f /data/adb/process-compose/process-compose.yaml -p 9001 -t=false >/dev/null 2>/data/adb/process-compose/logs/stdout.log </dev/null &
 echo "$!" >/data/adb/process-compose/process-compose.pid
 EOF
 

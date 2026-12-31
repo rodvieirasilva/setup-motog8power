@@ -19,3 +19,15 @@ steps:
           echo "truncated $f"
         fi
       done
+
+  # process-compose keeps process-compose.log open (O_APPEND) and otelcol tails
+  # it, so it must be truncated in place (never mv) - otelcol is configured with
+  # on_truncate: read_new and continues from the new end.
+  - name: rotate-process-compose-log
+    run: |
+      f=/data/adb/process-compose/logs/process-compose.log
+      if [ -f "$f" ] && [ "$(wc -l <"$f")" -gt 40000 ]; then
+        tail -n 2000 "$f" >"$f.tmp" && cat "$f.tmp" >"$f"
+        echo "truncated $f to $(wc -l <"$f") lines"
+      fi
+      rm -f "$f.tmp"
