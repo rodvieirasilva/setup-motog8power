@@ -97,6 +97,20 @@ receivers:
         to: body
         if: 'attributes.message != nil'
 
+  # battery-guard writes to its own log file (not stdout), so tail that file
+  # and tag the entries as the battery-guard process.
+  filelog/battery_guard:
+    include:
+      - /data/adb/battery-guard.log
+    start_at: end
+    poll_interval: 5s
+    force_flush_period: 0
+    on_truncate: read_new
+    operators:
+      - type: add
+        field: attributes.process
+        value: battery-guard
+
   otlp:
     protocols:
       http:
@@ -158,7 +172,7 @@ service:
       processors: [memory_limiter, resource/host, batch]
       exporters: [otlphttp/openobserve]
     logs/homelab:
-      receivers: [filelog/process_compose, otlp]
+      receivers: [filelog/process_compose, filelog/battery_guard, otlp]
       processors: [memory_limiter, resource/host, batch]
       exporters: [otlphttp/openobserve_logs]
     traces/homelab:

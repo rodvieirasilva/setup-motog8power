@@ -69,6 +69,7 @@ env_key_for_file() {
 	04-*) echo "OPENOBSERVE_PUB_ENGINE" ;;
 	05-*) echo "OPENOBSERVE_PUB_INFRA" ;;
 	06-*) echo "OPENOBSERVE_PUB_UPTIME" ;;
+	07-*) echo "OPENOBSERVE_PUB_ANALYTICS" ;;
 	*) echo "" ;;
 	esac
 }

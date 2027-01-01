@@ -1,0 +1,1237 @@
+{
+  "version": 8,
+  "dashboardId": "homelab_applications_logs_rum_v8",
+  "title": "Homelab Applications (Logs, Errors & RUM)",
+  "description": "Application log analytics over homelab_logs (volume, errors, request latency/status, recent logs) and browser RUM over _rumdata / _rumlog (sessions, views, actions, resource timing, long tasks, browser logs)",
+  "role": "",
+  "owner": "admin@local.arpa",
+  "created": "2027-01-01T00:00:00.000Z",
+  "variables": {
+    "list": [
+      {
+        "type": "query_values",
+        "name": "process",
+        "label": "Process",
+        "query_data": {
+          "stream_type": "logs",
+          "query_type": "sql",
+          "stream": "homelab_logs",
+          "field": "process",
+          "max_record_size": 5000,
+          "filter": []
+        },
+        "value": "",
+        "options": [],
+        "multiSelect": true,
+        "selectAllValueForMultiSelect": "all",
+        "scope": "global"
+      }
+    ],
+    "showDynamicFilters": true
+  },
+  "tabs": [
+    {
+      "tabId": "overview",
+      "name": "Applications & RUM Overview",
+      "panels": [
+        {
+          "id": "app_log_lines",
+          "type": "metric",
+          "title": "Application Log Lines",
+          "description": "Structured log records in homelab_logs for the selected processes",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT count(*) AS log_lines FROM \"homelab_logs\" WHERE process IN ($process)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [],
+                "y": [
+                  {
+                    "label": "log_lines",
+                    "column": "log_lines",
+                    "alias": "log_lines"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 1
+          }
+        },
+        {
+          "id": "app_errors",
+          "type": "metric",
+          "title": "Errors & Warnings",
+          "description": "Error, warn and fatal log records for the selected processes",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT count(*) AS errors FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal') AND process IN ($process)",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [],
+                "y": [
+                  {
+                    "label": "errors",
+                    "column": "errors",
+                    "alias": "errors"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 0,
+            "w": 48,
+            "h": 7,
+            "i": 2
+          }
+        },
+        {
+          "id": "rum_events",
+          "type": "metric",
+          "title": "RUM Events",
+          "description": "Browser RUM events ingested into _rumdata",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT count(*) AS rum_events FROM \"_rumdata\"",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [],
+                "y": [
+                  {
+                    "label": "rum_events",
+                    "column": "rum_events",
+                    "alias": "rum_events"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 7,
+            "w": 48,
+            "h": 7,
+            "i": 3
+          }
+        },
+        {
+          "id": "rum_errors",
+          "type": "metric",
+          "title": "RUM Errors",
+          "description": "Browser RUM error events (type = 'error') in _rumdata",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT count(*) AS rum_errors FROM \"_rumdata\" WHERE type = 'error'",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [],
+                "y": [
+                  {
+                    "label": "rum_errors",
+                    "column": "rum_errors",
+                    "alias": "rum_errors"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 7,
+            "w": 48,
+            "h": 7,
+            "i": 4
+          }
+        },
+        {
+          "id": "rum_sessions",
+          "type": "metric",
+          "title": "RUM Sessions",
+          "description": "Distinct browser RUM sessions seen in _rumdata",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT count(DISTINCT session_id) AS sessions FROM \"_rumdata\"",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [],
+                "y": [
+                  {
+                    "label": "sessions",
+                    "column": "sessions",
+                    "alias": "sessions"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 14,
+            "w": 48,
+            "h": 7,
+            "i": 5
+          }
+        },
+        {
+          "id": "rumlog_errors",
+          "type": "metric",
+          "title": "Browser Log Errors",
+          "description": "Browser log records with status = 'error' in _rumlog",
+          "config": {
+            "show_legends": false,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT count(*) AS browser_log_errors FROM \"_rumlog\" WHERE lower(status) = 'error'",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumlog",
+                "stream_type": "logs",
+                "x": [],
+                "y": [
+                  {
+                    "label": "browser_log_errors",
+                    "column": "browser_log_errors",
+                    "alias": "browser_log_errors"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 48,
+            "y": 14,
+            "w": 48,
+            "h": 7,
+            "i": 6
+          }
+        },
+        {
+          "id": "log_volume_by_process",
+          "type": "table",
+          "title": "Log Volume by Process & Level",
+          "description": "Log lines per process/service/level (selected processes)",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT process, service_name, level, count(*) AS lines FROM \"homelab_logs\" WHERE process IN ($process) GROUP BY process, service_name, level ORDER BY lines DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  },
+                  {
+                    "label": "service_name",
+                    "column": "service_name",
+                    "alias": "service_name"
+                  },
+                  {
+                    "label": "level",
+                    "column": "level",
+                    "alias": "level"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "lines",
+                    "column": "lines",
+                    "alias": "lines"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 21,
+            "w": 96,
+            "h": 16,
+            "i": 7
+          }
+        },
+        {
+          "id": "rum_by_service_type",
+          "type": "table",
+          "title": "RUM Events by Service & Type",
+          "description": "Browser RUM event counts per service and event type (view/action/resource/long_task/error)",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT service, type, count(*) AS events FROM \"_rumdata\" GROUP BY service, type ORDER BY events DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "service",
+                    "column": "service",
+                    "alias": "service"
+                  },
+                  {
+                    "label": "type",
+                    "column": "type",
+                    "alias": "type"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "events",
+                    "column": "events",
+                    "alias": "events"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 21,
+            "w": 96,
+            "h": 16,
+            "i": 8
+          }
+        }
+      ]
+    },
+    {
+      "tabId": "app_logs",
+      "name": "Application Logs & Errors",
+      "panels": [
+        {
+          "id": "errors_by_process",
+          "type": "table",
+          "title": "Errors & Warnings by Process & Logger",
+          "description": "Error/warn/fatal records grouped by process, logger and level",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT process, logger, level, count(*) AS errors FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal') AND process IN ($process) GROUP BY process, logger, level ORDER BY errors DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  },
+                  {
+                    "label": "logger",
+                    "column": "logger",
+                    "alias": "logger"
+                  },
+                  {
+                    "label": "level",
+                    "column": "level",
+                    "alias": "level"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "errors",
+                    "column": "errors",
+                    "alias": "errors"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 96,
+            "h": 16,
+            "i": 1
+          }
+        },
+        {
+          "id": "request_latency",
+          "type": "table",
+          "title": "Request Latency & Status",
+          "description": "HTTP requests logged with duration_ms grouped by process/route/status (avg and max ms)",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 2
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT process, logger, http_method, http_uri, http_status, count(*) AS requests, avg(duration_ms) AS avg_ms, max(duration_ms) AS max_ms FROM \"homelab_logs\" WHERE duration_ms IS NOT NULL AND process IN ($process) GROUP BY process, logger, http_method, http_uri, http_status ORDER BY requests DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  },
+                  {
+                    "label": "logger",
+                    "column": "logger",
+                    "alias": "logger"
+                  },
+                  {
+                    "label": "http_method",
+                    "column": "http_method",
+                    "alias": "http_method"
+                  },
+                  {
+                    "label": "http_uri",
+                    "column": "http_uri",
+                    "alias": "http_uri"
+                  },
+                  {
+                    "label": "http_status",
+                    "column": "http_status",
+                    "alias": "http_status"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "requests",
+                    "column": "requests",
+                    "alias": "requests"
+                  },
+                  {
+                    "label": "avg_ms",
+                    "column": "avg_ms",
+                    "alias": "avg_ms"
+                  },
+                  {
+                    "label": "max_ms",
+                    "column": "max_ms",
+                    "alias": "max_ms"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 96,
+            "h": 16,
+            "i": 2
+          }
+        },
+        {
+          "id": "recent_errors",
+          "type": "table",
+          "title": "Recent Errors & Warnings",
+          "description": "Newest error/warn/fatal lines across the selected processes",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT host_name, process, level, logger, message, request_id, http_status FROM \"homelab_logs\" WHERE lower(level) IN ('error', 'warn', 'fatal') AND process IN ($process) ORDER BY _timestamp DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "host_name",
+                    "column": "host_name",
+                    "alias": "host_name"
+                  },
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  },
+                  {
+                    "label": "level",
+                    "column": "level",
+                    "alias": "level"
+                  },
+                  {
+                    "label": "logger",
+                    "column": "logger",
+                    "alias": "logger"
+                  },
+                  {
+                    "label": "message",
+                    "column": "message",
+                    "alias": "message"
+                  },
+                  {
+                    "label": "request_id",
+                    "column": "request_id",
+                    "alias": "request_id"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "http_status",
+                    "column": "http_status",
+                    "alias": "http_status"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 16,
+            "w": 192,
+            "h": 16,
+            "i": 3
+          }
+        },
+        {
+          "id": "recent_logs",
+          "type": "table",
+          "title": "Recent Application Logs",
+          "description": "Latest parsed log lines with MDC facets and HTTP fields",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 2
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT host_name, process, level, logger, message, request_id, trace_id, http_method, http_uri, http_status, duration_ms FROM \"homelab_logs\" WHERE process IN ($process) ORDER BY _timestamp DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "homelab_logs",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "host_name",
+                    "column": "host_name",
+                    "alias": "host_name"
+                  },
+                  {
+                    "label": "process",
+                    "column": "process",
+                    "alias": "process"
+                  },
+                  {
+                    "label": "level",
+                    "column": "level",
+                    "alias": "level"
+                  },
+                  {
+                    "label": "logger",
+                    "column": "logger",
+                    "alias": "logger"
+                  },
+                  {
+                    "label": "message",
+                    "column": "message",
+                    "alias": "message"
+                  },
+                  {
+                    "label": "request_id",
+                    "column": "request_id",
+                    "alias": "request_id"
+                  },
+                  {
+                    "label": "trace_id",
+                    "column": "trace_id",
+                    "alias": "trace_id"
+                  },
+                  {
+                    "label": "http_method",
+                    "column": "http_method",
+                    "alias": "http_method"
+                  },
+                  {
+                    "label": "http_uri",
+                    "column": "http_uri",
+                    "alias": "http_uri"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "http_status",
+                    "column": "http_status",
+                    "alias": "http_status"
+                  },
+                  {
+                    "label": "duration_ms",
+                    "column": "duration_ms",
+                    "alias": "duration_ms"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 32,
+            "w": 192,
+            "h": 16,
+            "i": 4
+          }
+        }
+      ]
+    },
+    {
+      "tabId": "rum",
+      "name": "Browser RUM & Logs",
+      "panels": [
+        {
+          "id": "rum_sessions_views",
+          "type": "table",
+          "title": "RUM Sessions & Views by Service",
+          "description": "Distinct sessions and view events per RUM service",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT service, count(DISTINCT session_id) AS sessions, count(*) AS views FROM \"_rumdata\" WHERE type = 'view' GROUP BY service ORDER BY views DESC LIMIT 25",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "service",
+                    "column": "service",
+                    "alias": "service"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "sessions",
+                    "column": "sessions",
+                    "alias": "sessions"
+                  },
+                  {
+                    "label": "views",
+                    "column": "views",
+                    "alias": "views"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 96,
+            "h": 16,
+            "i": 1
+          }
+        },
+        {
+          "id": "rum_actions",
+          "type": "table",
+          "title": "RUM Actions (area:action)",
+          "description": "User interaction actions grouped by service, action type and target name",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT service, action_type, action_target_name, count(*) AS actions FROM \"_rumdata\" WHERE type = 'action' GROUP BY service, action_type, action_target_name ORDER BY actions DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "service",
+                    "column": "service",
+                    "alias": "service"
+                  },
+                  {
+                    "label": "action_type",
+                    "column": "action_type",
+                    "alias": "action_type"
+                  },
+                  {
+                    "label": "action_target_name",
+                    "column": "action_target_name",
+                    "alias": "action_target_name"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "actions",
+                    "column": "actions",
+                    "alias": "actions"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 96,
+            "h": 16,
+            "i": 2
+          }
+        },
+        {
+          "id": "rum_resources",
+          "type": "table",
+          "title": "RUM Resource Timing",
+          "description": "Browser resource requests with average and maximum duration in ms",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 2
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT service, resource_method, resource_status_code, count(*) AS requests, avg(resource_duration) / 1000000 AS avg_ms, max(resource_duration) / 1000000 AS max_ms FROM \"_rumdata\" WHERE type = 'resource' GROUP BY service, resource_method, resource_status_code ORDER BY requests DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "service",
+                    "column": "service",
+                    "alias": "service"
+                  },
+                  {
+                    "label": "resource_method",
+                    "column": "resource_method",
+                    "alias": "resource_method"
+                  },
+                  {
+                    "label": "resource_status_code",
+                    "column": "resource_status_code",
+                    "alias": "resource_status_code"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "requests",
+                    "column": "requests",
+                    "alias": "requests"
+                  },
+                  {
+                    "label": "avg_ms",
+                    "column": "avg_ms",
+                    "alias": "avg_ms"
+                  },
+                  {
+                    "label": "max_ms",
+                    "column": "max_ms",
+                    "alias": "max_ms"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 16,
+            "w": 96,
+            "h": 16,
+            "i": 3
+          }
+        },
+        {
+          "id": "rum_long_tasks",
+          "type": "table",
+          "title": "RUM Long Tasks",
+          "description": "Latest browser long tasks with duration in ms",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 2
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT service, long_task_duration / 1000000 AS duration_ms, long_task_id FROM \"_rumdata\" WHERE type = 'long_task' ORDER BY _timestamp DESC LIMIT 25",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumdata",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "service",
+                    "column": "service",
+                    "alias": "service"
+                  },
+                  {
+                    "label": "long_task_id",
+                    "column": "long_task_id",
+                    "alias": "long_task_id"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "duration_ms",
+                    "column": "duration_ms",
+                    "alias": "duration_ms"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 16,
+            "w": 96,
+            "h": 16,
+            "i": 4
+          }
+        },
+        {
+          "id": "rum_log_volume",
+          "type": "table",
+          "title": "Browser Log Volume by Service & Status",
+          "description": "Browser log records (_rumlog) grouped by service and status",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT service, status, count(*) AS logs FROM \"_rumlog\" GROUP BY service, status ORDER BY logs DESC LIMIT 25",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumlog",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "service",
+                    "column": "service",
+                    "alias": "service"
+                  },
+                  {
+                    "label": "status",
+                    "column": "status",
+                    "alias": "status"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "logs",
+                    "column": "logs",
+                    "alias": "logs"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 32,
+            "w": 96,
+            "h": 16,
+            "i": 5
+          }
+        },
+        {
+          "id": "rum_logs_recent",
+          "type": "table",
+          "title": "Recent Browser Logs / Errors",
+          "description": "Latest browser log records with HTTP context and URL",
+          "config": {
+            "show_legends": true,
+            "legends_position": "bottom",
+            "unit": "numbers",
+            "unit_custom": null,
+            "drilldown": [],
+            "decimals": 0
+          },
+          "queryType": "sql",
+          "queries": [
+            {
+              "query": "SELECT service, origin, status, http_method, http_status_code, message, view_url FROM \"_rumlog\" ORDER BY _timestamp DESC LIMIT 50",
+              "vrlFunctionQuery": "",
+              "customQuery": true,
+              "fields": {
+                "stream": "_rumlog",
+                "stream_type": "logs",
+                "x": [
+                  {
+                    "label": "service",
+                    "column": "service",
+                    "alias": "service"
+                  },
+                  {
+                    "label": "origin",
+                    "column": "origin",
+                    "alias": "origin"
+                  },
+                  {
+                    "label": "status",
+                    "column": "status",
+                    "alias": "status"
+                  },
+                  {
+                    "label": "http_method",
+                    "column": "http_method",
+                    "alias": "http_method"
+                  },
+                  {
+                    "label": "message",
+                    "column": "message",
+                    "alias": "message"
+                  },
+                  {
+                    "label": "view_url",
+                    "column": "view_url",
+                    "alias": "view_url"
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "http_status_code",
+                    "column": "http_status_code",
+                    "alias": "http_status_code"
+                  }
+                ],
+                "z": [],
+                "breakdown": [],
+                "filter": {
+                  "filterType": "group",
+                  "logicalOperator": "AND",
+                  "conditions": []
+                }
+              },
+              "config": {
+                "promql_legend": ""
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 32,
+            "w": 96,
+            "h": 16,
+            "i": 6
+          }
+        }
+      ]
+    }
+  ]
+}

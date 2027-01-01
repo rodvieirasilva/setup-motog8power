@@ -7,6 +7,13 @@
 #   - Extracts structured MDC facets (request_id, trace_id, span_id, logger,
 #     http_method, http_route, http_uri, http_host, http_status, duration_ms,
 #     remote_ip, dag, session, page, source, scope, instance, sender, error)
+#   - Keeps every scalar top-level field from JSON log lines as its own
+#     top-level field (dots/invalid chars normalized to underscores)
+#   - Parses per-application formats: waxum (Rust tracing + embedded JSON),
+#     ai-memory (Rust tracing), telegram-mcp (uvicorn / Python logging / MCP
+#     Rich logging), dagu (slog logfmt), picoclaw (zerolog console),
+#     AdGuard Home / tailscaled (Go stdlog), vaultwarden (Rocket logger),
+#     battery-guard (plain timestamped script log)
 #   - Produces clean human-readable .message and .body for fast OpenObserve search
 
 raw = to_string(.body) ?? ""
@@ -26,7 +33,7 @@ del(.replica)
 
 parsed_ok = false
 
-# 1. JSON structured logs (caddy, process-compose-webui, etc.)
+# 1. JSON structured logs (caddy, process-compose-webui, homelab apps, etc.)
 if starts_with(clean, "{") && ends_with(clean, "}") {
   j, err = parse_json(clean)
   if err == null && is_object(j) {
@@ -52,6 +59,43 @@ if starts_with(clean, "{") && ends_with(clean, "}") {
       if exists(j.request.uri) { .http_uri = to_string!(j.request.uri) }
       if exists(j.request.host) { .http_host = to_string!(j.request.host) }
       if exists(j.request.remote_ip) { .remote_ip = to_string!(j.request.remote_ip) }
+    }
+    # Canonical homelab log-schema aliases (already normalized names).
+    if exists(j.http_method) { .http_method = to_string!(j.http_method) }
+    if exists(j.http_route) { .http_route = to_string!(j.http_route) }
+    if exists(j.http_uri) { .http_uri = to_string!(j.http_uri) }
+    if exists(j.http_host) { .http_host = to_string!(j.http_host) }
+    if exists(j.http_status) { .http_status = to_int(j.http_status) ?? j.http_status }
+    # Structured exception object: exception.type/message/stacktrace ->
+    # exception_type / exception_message / exception_stacktrace.
+    if is_object(j.exception) {
+      if exists(j.exception.type) { .exception_type = to_string!(j.exception.type) }
+      if exists(j.exception.message) { .exception_message = to_string!(j.exception.message) }
+      if exists(j.exception.stacktrace) { .exception_stacktrace = to_string!(j.exception.stacktrace) }
+    }
+    # Preserve every other scalar top-level field as its own top-level field.
+    # OpenObserve/VRL field names may only contain [a-zA-Z0-9_]: lowercase and
+    # map any other run of characters (dots, dashes, spaces, slashes) to "_".
+    # Reserved/conflicting keys are skipped so the normalized fields and the
+    # stream's own columns (process, level, message, body, stream) stay intact.
+    obj = object!(j)
+    for_each(obj) -> |k, v| {
+      k_low = downcase(k)
+      k_safe = replace(replace(replace(k_low, r'[^a-z0-9_]+', "_"), r'_+', "_"), r'^_+|_+$', "")
+      reserved = match(k_low, r'^(process|level|logger|message|msg|body|stream|log_stream|replica|request|request_id|trace_id|span_id|duration_ms|remote_ip|instance|error|retry_in|http_method|http_route|http_uri|http_host|http_status|exception|_timestamp|_o2_id|_msg)$')
+      is_scalar = is_string(v) || is_integer(v) || is_boolean(v) || is_float(v)
+      # OpenObserve's JSON->VRL bridge (serde_json arbitrary_precision) hands
+      # JSON floats over as a one-entry map keyed "$serde_json::private::Number".
+      # Treat that shape as a scalar number (it serializes back to a number).
+      if is_object(v) {
+        obj_keys, obj_keys_err = keys(v)
+        if obj_keys_err == null && length(obj_keys) == 1 && obj_keys[0] == "$serde_json::private::Number" {
+          is_scalar = true
+        }
+      }
+      if !reserved && !starts_with(k_low, "_") && k_safe != "" && is_scalar {
+        . = set!(., [k_safe], v)
+      }
     }
     .body = .message
   }
@@ -86,6 +130,7 @@ if !parsed_ok {
       if exists(skv.trace_id) { .trace_id = to_string!(skv.trace_id) }
       if exists(skv.span_id) { .span_id = to_string!(skv.span_id) }
       if exists(skv.session) { .session = to_string!(skv.session) }
+      if exists(skv.session_id) { .session_id = to_string!(skv.session_id) }
     }
     rest = strip_whitespace(to_string!(m.rest))
     kv_split, serr = parse_regex(rest, r'^(?P<msg>.*?)\s+(?P<kvs>(?:[a-zA-Z_][a-zA-Z0-9_.-]*=(?:"[^"]*"|\S+)\s*)+)$')
@@ -96,6 +141,9 @@ if !parsed_ok {
         if exists(kvs.request_id) { .request_id = to_string!(kvs.request_id) }
         if exists(kvs.trace_id) { .trace_id = to_string!(kvs.trace_id) }
         if exists(kvs.span_id) { .span_id = to_string!(kvs.span_id) }
+        if exists(kvs.session) { .session = to_string!(kvs.session) }
+        if exists(kvs.session_id) { .session_id = to_string!(kvs.session_id) }
+        if exists(kvs.event) { .event = to_string!(kvs.event) }
         if exists(kvs.status) { .http_status = to_int(kvs.status) ?? kvs.status }
         if exists(kvs.latency_ms) { .duration_ms = to_float(kvs.latency_ms) ?? kvs.latency_ms }
         if exists(kvs.duration_ms) { .duration_ms = to_float(kvs.duration_ms) ?? kvs.duration_ms }
@@ -109,7 +157,8 @@ if !parsed_ok {
   }
 }
 
-# 4. Rust tracing_subscriber standard: 2026-... INFO target::mod: message key=val key2=val2
+# 4. Rust tracing_subscriber standard (waxum, ai-memory):
+#    2026-... INFO waxum::event: message key=val key2=val2
 if !parsed_ok {
   m, err = parse_regex(clean, r'^\d{4}-\d{2}-\d{2}T\S+\s+(?P<lvl>TRACE|DEBUG|INFO|WARN|ERROR)\s+(?P<target>[A-Za-z0-9_:.-]+):\s*(?P<rest>.*)$')
   if err == null && is_object(m) {
@@ -117,9 +166,14 @@ if !parsed_ok {
     .level = downcase(to_string!(m.lvl))
     .logger = to_string!(m.target)
     rest = strip_whitespace(to_string!(m.rest))
-    kv_split, serr = parse_regex(rest, r'^(?P<msg>.*?)\s+(?P<kvs>(?:[a-zA-Z_][a-zA-Z0-9_.-]*=(?:"[^"]*"|\S+)\s*)+)$')
+    # Only strip trailing key=value pairs we actually understand. Otherwise a
+    # free-text message that happens to contain `key=value` tokens (e.g. waxum's
+    # "Received unknown top-level node: <status from=... attrs=...>") would be
+    # truncated. All recognized pairs are mapped to fields below.
+    kv_split, serr = parse_regex(rest, r'^(?P<msg>.*?)\s+(?P<kvs>(?:(?:request_id|trace_id|span_id|method|path|uri|route|status|latency_ms|duration_ms|session|session_id|event|page|source|scope|cooldown_secs|scopes|error|err)=(?:"[^"]*"|\S+)\s*)+)$')
     if serr == null && is_object(kv_split) {
-      .message = strip_whitespace(to_string!(kv_split.msg))
+      msg_txt = strip_whitespace(to_string!(kv_split.msg))
+      .message = msg_txt
       kvs, kerr = parse_key_value(to_string!(kv_split.kvs))
       if kerr == null && is_object(kvs) {
         if exists(kvs.request_id) { .request_id = to_string!(kvs.request_id) }
@@ -132,7 +186,15 @@ if !parsed_ok {
         if exists(kvs.status) { .http_status = to_int(kvs.status) ?? kvs.status }
         if exists(kvs.latency_ms) { .duration_ms = to_float(kvs.latency_ms) ?? kvs.latency_ms }
         if exists(kvs.duration_ms) { .duration_ms = to_float(kvs.duration_ms) ?? kvs.duration_ms }
-        if exists(kvs.session) { .session = to_string!(kvs.session) }
+        if exists(kvs.session) {
+          .session = to_string!(kvs.session)
+          .session_id = to_string!(kvs.session)
+        }
+        if exists(kvs.session_id) {
+          .session_id = to_string!(kvs.session_id)
+          .session = to_string!(kvs.session_id)
+        }
+        if exists(kvs.event) { .event = to_string!(kvs.event) }
         if exists(kvs.page) { .page = to_string!(kvs.page) }
         if exists(kvs.source) { .source = to_string!(kvs.source) }
         if exists(kvs.scope) { .scope = to_string!(kvs.scope) }
@@ -143,6 +205,20 @@ if !parsed_ok {
       }
     } else {
       .message = rest
+    }
+    # Waxum's waxum::event logs carry the domain event as an embedded JSON
+    # object in the message: {"session_id":"...","event":"message",...}.
+    # Keep the human message and lift the stable event/session fields.
+    msg_txt2 = to_string(.message)
+    if starts_with(msg_txt2, "{") && ends_with(msg_txt2, "}") {
+      mj, merr = parse_json(msg_txt2)
+      if merr == null && is_object(mj) {
+        if exists(mj.event) { .event = to_string!(mj.event) }
+        if exists(mj.session_id) {
+          .session_id = to_string!(mj.session_id)
+          if !exists(.session) { .session = to_string!(mj.session_id) }
+        }
+      }
     }
     .body = .message
   }
@@ -157,6 +233,7 @@ if !parsed_ok && match(clean, r'^time=\S+\s+level=') {
     if exists(kv.msg) { .message = to_string!(kv.msg) } else { .message = clean }
     if exists(kv.dag) { .dag = to_string!(kv.dag) }
     if exists(kv.scheduleType) { .schedule_type = to_string!(kv.scheduleType) }
+    if exists(kv.scheduledTime) { .scheduled_time = to_string!(kv.scheduledTime) }
     if exists(kv.request_id) { .request_id = to_string!(kv.request_id) }
     if exists(kv.error) { .error = to_string!(kv.error) }
     if exists(kv.err) { .error = to_string!(kv.err) }
@@ -194,7 +271,13 @@ if !parsed_ok {
   m, err = parse_regex(clean, r'^(?:\[(?P<comp>[^\]]+)\]\s+)?\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}(?:\.\d+)?\s+(?:\[(?P<lvl>debug|info|warn|warning|error|fatal)\]\s+)?(?P<msg>.*)$')
   if err == null && is_object(m) {
     parsed_ok = true
-    if exists(m.comp) && m.comp != null && m.comp != "" { .logger = to_string!(m.comp) }
+    if exists(m.comp) && m.comp != null && m.comp != "" {
+      .logger = to_string!(m.comp)
+    } else {
+      # Derive the Go logging prefix ("magicsock:", "dhcp:", "Drop:", ...) as logger.
+      lm, lerr = parse_regex(to_string!(m.msg), r'^(?P<comp2>[A-Za-z][A-Za-z0-9_.-]*):\s+')
+      if lerr == null && is_object(lm) { .logger = to_string!(lm.comp2) }
+    }
     .message = strip_whitespace(to_string!(m.msg))
     .body = .message
     if exists(m.lvl) && m.lvl != null && m.lvl != "" {
@@ -207,7 +290,7 @@ if !parsed_ok {
   }
 }
 
-# 8. Python / Uvicorn logs (telegram-mcp): INFO: 127.0.0.1:41844 - "GET /mcp HTTP/1.1" 401 Unauthorized
+# 8. Python / Uvicorn access logs (telegram-mcp): INFO: 127.0.0.1:41844 - "GET /mcp HTTP/1.1" 401 Unauthorized
 if !parsed_ok {
   m, err = parse_regex(clean, r'^(?P<lvl>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL):\s+(?P<msg>.*)$')
   if err == null && is_object(m) {
@@ -225,7 +308,69 @@ if !parsed_ok {
   }
 }
 
-# 9. Fallback: clean ANSI/control chars and fix false stderr error level
+# 9. Python logging (telegram-mcp app logger):
+#    2027-01-01 17:13:30,922 [ERROR] telegram_mcp - message
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^(?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3})\s+\[(?P<lvl>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\]\s+(?P<logger>[A-Za-z0-9_.-]+)\s+-\s+(?P<msg>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .level = downcase(to_string!(m.lvl))
+    .logger = to_string!(m.logger)
+    .message = strip_whitespace(to_string!(m.msg))
+    .body = .message
+  }
+}
+
+# 10. MCP / Rich Python logging (telegram-mcp):
+#     [01/01/27 17:13:43] INFO     Processing request of type            server.py:733
+#                         INFO     Terminating session: None    streamable_http.py:831
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^\s*(?:\[(?P<ts>\d{2}/\d{2}/\d{2} \d{2}:\d{2}:\d{2})\]\s+)?(?P<lvl>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL)\s{2,}(?P<msg>.*?)\s+(?P<src>[A-Za-z0-9_./-]+\.py:\d+)\s*$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .level = downcase(to_string!(m.lvl))
+    src = to_string!(m.src)
+    .source_file = src
+    .logger = replace(src, r':\d+$', "")
+    .message = strip_whitespace(to_string!(m.msg))
+    .body = .message
+  }
+}
+
+# 11. Vaultwarden / Rocket logger:
+#     [2026-12-20 21:58:34.123][vaultwarden::api][INFO] message
+#     [2026-12-20 21:58:34.123][INFO] message
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^\[(?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?)\]\[(?:(?P<target>[^\]\s]+)\]\[)?(?P<lvl>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\]\s*(?P<msg>.*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .level = downcase(to_string!(m.lvl))
+    if exists(m.target) && m.target != null && m.target != "" {
+      .logger = to_string!(m.target)
+    }
+    .message = strip_whitespace(to_string!(m.msg))
+    .body = .message
+  }
+}
+
+# 12. battery-guard script log: 2027-01-01 16:58:03 suspend charging (cap=70% temp=358)
+if !parsed_ok {
+  m, err = parse_regex(clean, r'^(?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+(?P<msg>(?:(?:emergency )?(?:resume|suspend) charging|started|stopped|missing writable|HOT|HOT \(motog8power\)).*)$')
+  if err == null && is_object(m) {
+    parsed_ok = true
+    .logger = "battery-guard"
+    .message = strip_whitespace(to_string!(m.msg))
+    .body = .message
+    bm, berr = parse_regex(.message, r'cap=(?P<cap>\d+)% temp=(?P<temp>\d+)')
+    if berr == null && is_object(bm) {
+      .battery_cap = to_int(bm.cap) ?? bm.cap
+      .battery_temp = to_int(bm.temp) ?? bm.temp
+    }
+    .level = if match(downcase(.message), r'\b(hot|missing|exiting)\b') { "error" } else { "info" }
+  }
+}
+
+# 13. Fallback: clean ANSI/control chars and fix false stderr error level
 if !parsed_ok {
   .message = clean
   .body = clean
