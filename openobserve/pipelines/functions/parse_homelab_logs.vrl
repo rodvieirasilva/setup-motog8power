@@ -47,7 +47,6 @@ if starts_with(clean, "{") && ends_with(clean, "}") {
     if exists(j.method) { .http_method = to_string!(j.method) }
     if exists(j.route) { .http_route = to_string!(j.route) }
     if exists(j.uri) { .http_uri = to_string!(j.uri) }
-    if exists(j.host) { .http_host = to_string!(j.host) }
     if exists(j.status) { .http_status = to_int(j.status) ?? j.status }
     if exists(j.duration_ms) { .duration_ms = to_float(j.duration_ms) ?? j.duration_ms }
     if exists(j.remote_ip) { .remote_ip = to_string!(j.remote_ip) }
@@ -59,11 +58,20 @@ if starts_with(clean, "{") && ends_with(clean, "}") {
       if exists(j.request.uri) { .http_uri = to_string!(j.request.uri) }
       if exists(j.request.host) { .http_host = to_string!(j.request.host) }
       if exists(j.request.remote_ip) { .remote_ip = to_string!(j.request.remote_ip) }
+      if is_object(j.request.headers) && exists(j.request.headers.host) {
+        .http_host = to_string!(j.request.headers.host)
+      }
     }
     # Canonical homelab log-schema aliases (already normalized names).
+    # NOTE: a generic top-level `host` is the machine name (asus, RYZEN,
+    # motog8power) and is preserved as `.host`; it must never become
+    # `.http_host`. Only explicit HTTP Host fields map to `.http_host`.
     if exists(j.http_method) { .http_method = to_string!(j.http_method) }
     if exists(j.http_route) { .http_route = to_string!(j.http_route) }
     if exists(j.http_uri) { .http_uri = to_string!(j.http_uri) }
+    if is_object(j.http) && exists(j.http.host) { .http_host = to_string!(j.http.host) }
+    if exists(j.httpHost) { .http_host = to_string!(j.httpHost) }
+    if exists(j.host_header) { .http_host = to_string!(j.host_header) }
     if exists(j.http_host) { .http_host = to_string!(j.http_host) }
     if exists(j.http_status) { .http_status = to_int(j.http_status) ?? j.http_status }
     # Structured exception object: exception.type/message/stacktrace ->
@@ -82,7 +90,7 @@ if starts_with(clean, "{") && ends_with(clean, "}") {
     for_each(obj) -> |k, v| {
       k_low = downcase(k)
       k_safe = replace(replace(replace(k_low, r'[^a-z0-9_]+', "_"), r'_+', "_"), r'^_+|_+$', "")
-      reserved = match(k_low, r'^(process|level|logger|message|msg|body|stream|log_stream|replica|request|request_id|trace_id|span_id|duration_ms|remote_ip|instance|error|retry_in|http_method|http_route|http_uri|http_host|http_status|exception|_timestamp|_o2_id|_msg)$')
+      reserved = match(k_safe, r'^(process|level|logger|message|msg|body|stream|log_stream|replica|request|request_id|trace_id|span_id|duration_ms|remote_ip|instance|error|retry_in|http_method|http_route|http_uri|http_host|http_status|exception|httphost)$')
       is_scalar = is_string(v) || is_integer(v) || is_boolean(v) || is_float(v)
       # OpenObserve's JSON->VRL bridge (serde_json arbitrary_precision) hands
       # JSON floats over as a one-entry map keyed "$serde_json::private::Number".
@@ -94,6 +102,8 @@ if starts_with(clean, "{") && ends_with(clean, "}") {
         }
       }
       if !reserved && !starts_with(k_low, "_") && k_safe != "" && is_scalar {
+        # `host` (machine identity) stays as its own field; `http.host`/
+        # `httpHost` are skipped here because they map to `.http_host` above.
         . = set!(., [k_safe], v)
       }
     }

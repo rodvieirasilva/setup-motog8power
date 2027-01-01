@@ -25,7 +25,7 @@ facets (`request_id`, `trace_id`, `span_id`, `http_*`, `duration_ms`, `remote_ip
 `session`, `session_id`, `event`, `page`, `source_file`, ...) are extracted per format:
 
 1. **JSON structured logs** - keeps the existing explicit mappings (`level`, `logger`,
-   `msg`/`message`, `request_id`, `trace_id`, `span_id`, `method`/`route`/`uri`/`host`/
+   `msg`/`message`, `request_id`, `trace_id`, `span_id`, `method`/`route`/`uri`/
    `status`/`duration_ms`/`remote_ip`/`instance`/`error`/`retry_in`, nested `request.*`)
    and additionally copies **every scalar top-level JSON field** onto the event.
    Field names are lowercased and normalised to `[a-z0-9_]` (dots/dashes/spaces become
@@ -34,6 +34,9 @@ facets (`request_id`, `trace_id`, `span_id`, `http_*`, `duration_ms`, `remote_ip
    `replica`, `request`, and any leading-`_` OpenObserve field) are skipped. Nested
    `exception.{type,message,stacktrace}` becomes `exception_type`,
    `exception_message`, `exception_stacktrace`. Objects/arrays/null are ignored.
+   `http_host` is only mapped from explicit HTTP Host fields (`http_host`,
+   `http.host`, `httpHost`, `host_header`, `request.host`, `request.headers.host`);
+   a generic top-level `host` is the machine name and stays in `host`.
 2. **vmagent TSV** - `timestamp<TAB>level<TAB>caller.go:line<TAB>message`.
 3. **Rust tracing with span** - `timestamp LEVEL span{k=v}: target::module: message k=v`.
 4. **Rust tracing standard** (waxum, ai-memory) -
@@ -73,7 +76,7 @@ level aliases (`warning`/`wrn` -> `warn`, `err` -> `error`, `critical`/`crit`/`f
 to post to `/rum/v1/default/rum` (beyond OpenObserve's `ZO_WEB_URL`):
 
 ```
-ZO_CORS_ALLOWED_ORIGINS=http://192.168.15.8:9697,http://localhost:9697,http://127.0.0.1:18081,http://192.168.15.188:18081,http://processes.home.arpa
+ZO_CORS_ALLOWED_ORIGINS=http://192.168.15.8:9697,http://localhost:9697,http://127.0.0.1:9697,http://127.0.0.1:18081,http://192.168.15.188:18081,http://processes.home.arpa
 ```
 
 It is read by OpenObserve at startup and can be overridden in the root-only phone
